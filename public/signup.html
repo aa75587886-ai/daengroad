@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>보호자 회원가입 - 댕로드</title>
+  <meta name="theme-color" content="#ff7a00" />
+  <!-- 다음(카카오) 우편번호 -->
+  <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+
+  <!-- Firebase (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root{ --brand:#ff7a00; --text:#222; --muted:#666; --line:#eee; --card:#fff; --bg:#f7f7f7; --ok:#0a7d2a; --bad:#b42318; }
+    *{ box-sizing:border-box }
+    body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,'Noto Sans KR',Arial,sans-serif; color:var(--text); background:var(--bg) }
+
+    .wrap{ max-width:460px; margin:28px auto; padding:0 16px }
+    .card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 18px 22px; box-shadow:0 8px 20px rgba(0,0,0,.06) }
+
+    .brand{ display:flex; align-items:center; justify-content:center; margin-top:6px }
+    .title{ text-align:center; font-size:20px; font-weight:800; margin:12px 0 16px }
+
+    .field{ margin-bottom:14px }
+    .label{ display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:14px; margin-bottom:6px }
+    .input, select, textarea{
+      width:100%; height:40px; padding:0 12px; border:1px solid var(--line); border-radius:20px; background:#fff; font-size:14px;
+    }
+    textarea{ min-height:72px; padding:10px 12px; border-radius:14px }
+    .row2{ display:grid; grid-template-columns:1fr auto; gap:8px }
+    .row2-50{ display:grid; grid-template-columns:1fr 1fr; gap:8px }
+    .row3{ display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; align-items:center }
+    .swap{ position:relative }
+    .swap > .input{ width:100% }
+
+    .hint{ font-size:12px; color:var(--muted); margin-top:6px }
+    .msg{ font-size:12px; color:#b42318; margin-top:4px; min-height:16px }
+    .msg.ok{ color:var(--ok) }
+
+    .btn{ height:40px; padding:0 14px; border-radius:20px; border:1px solid var(--line); background:#fff; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+    .btn.brand{ background:var(--brand); color:#fff; border-color:var(--brand) }
+    .btn[disabled]{ opacity:.6; cursor:not-allowed }
+
+    .submit{ width:100%; height:46px; border:none; border-radius:12px; background:linear-gradient(180deg,#ff9a3a,#ff7a00); color:#fff; font-weight:900; cursor:pointer }
+
+    .foot{ text-align:center; font-size:13px; color:var(--muted); margin-top:12px }
+    .divider{ height:1px; background:var(--line); margin:16px 0 }
+    a{ color:#ff7a00; text-decoration:none; font-weight:700 }
+
+    /* 주소검색 레이어(임베드) */
+    #addrLayer{ display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.35); }
+    #addrInner{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:100%; max-width:420px; height:520px; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 10px 28px rgba(0,0,0,.18); }
+    #addrHead{ display:flex; align-items:center; justify-content:space-between; gap:8px; height:44px; padding:0 10px; border-bottom:1px solid #eee; font-weight:700 }
+    #addrFrame{ width:100%; height:calc(100% - 44px); }
+
+    /* 반려견 정보 카드 */
+    .dog-box{ border:1px solid var(--line); border-radius:10px; padding:10px; background:#fff; margin-bottom:10px }
+    .dog-head{ display:flex; align-items:center; justify-content:space-between; font-weight:700; margin-bottom:6px }
+    .dog-del{ height:30px; padding:0 10px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="brand">
+        <img src="./assets/logo.png" alt="댕로드 로고" width="72" height="72" style="border-radius:12px;display:block"/>
+      </div>
+
+      <div class="title">보호자 회원가입</div>
+
+      <form id="protectorSignupForm" novalidate>
+        <!-- 이메일(아이디) : 워커와 동일하게 한 줄 -->
+        <div class="field">
+          <div class="label"><span>이메일(아이디)</span></div>
+          <div class="row3">
+            <input id="emailLocal" class="input" type="text" placeholder="아이디" autocomplete="username" required />
+            <div class="swap">
+              <select id="emailDomainSel" class="input">
+                <option value="">도메인선택</option>
+                <option value="naver.com">naver.com</option>
+                <option value="daum.net">daum.net</option>
+                <option value="hanmail.net">hanmail.net</option>
+                <option value="gmail.com">gmail.com</option>
+                <option value="nate.com">nate.com</option>
+                <option value="kakao.com">kakao.com</option>
+                <option value="yahoo.com">yahoo.com</option>
+                <option value="direct">직접입력</option>
+              </select>
+              <input id="emailDomainDirect" class="input" type="text" placeholder="예: example.com" style="display:none" />
+            </div>
+            <button type="button" id="btnDup" class="btn brand">중복확인</button>
+          </div>
+          <input id="email" type="hidden" />
+          <div id="msg-email" class="msg" aria-live="polite"></div>
+          <div id="msg-userid" class="msg" aria-live="polite"></div>
+        </div>
+
+        <!-- 비밀번호 (워커와 동일 메시지) -->
+        <div class="field">
+          <div class="label">비밀번호</div>
+          <input id="pw" name="pw" class="input" type="password" minlength="6" placeholder="비밀번호 (6자 이상)" required />
+          <div id="msg-pw" class="msg"></div>
+        </div>
+        <div class="field">
+          <div class="label">비밀번호 확인</div>
+          <input id="pw2" name="pw2" class="input" type="password" minlength="6" placeholder="비밀번호 확인" required />
+          <div id="msg-pw2" class="msg"></div>
+        </div>
+
+        <!-- 기본 정보 -->
+        <div class="field">
+          <div class="label">이름</div>
+          <input id="name" name="name" class="input" type="text" placeholder="이름" required />
+          <div id="msg-name" class="msg"></div>
+        </div>
+
+        <div class="field">
+          <div class="label">휴대폰 번호</div>
+          <input id="phone" name="phone" class="input" type="tel" inputmode="tel" placeholder="01012345678" required />
+          <div id="msg-phone" class="msg"></div>
+        </div>
+
+        <!-- 주소 -->
+        <div class="field">
+          <div class="label">주소</div>
+          <div class="row2">
+            <input id="addr" name="addr" class="input" type="text" placeholder="주소 (검색으로만 입력)" readonly aria-readonly="true" />
+            <button type="button" id="btnAddr" class="btn brand">주소검색</button>
+          </div>
+          <div style="height:8px"></div>
+          <input id="addrDetail" name="addrDetail" class="input" type="text" placeholder="상세주소" />
+        </div>
+
+        <!-- 반려견 정보 -->
+        <div class="field">
+          <div class="label">
+            <span>반려견 정보</span>
+            <button type="button" id="addDog" class="btn brand">반려견 추가</button>
+          </div>
+          <div id="dogs"></div>
+          <div class="hint">최소 1마리 등록 권장. 이름/견종만 입력해도 됩니다.</div>
+        </div>
+
+        <!-- 개인정보 수집·이용 동의 (워커와 동일 메시지) -->
+        <div class="field">
+          <div class="label">개인정보 수집·이용 동의</div>
+          <label style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="agreePI" required />
+            <span>서비스 제공을 위한 개인정보 수집·이용에 동의합니다. (필수)</span>
+          </label>
+          <div id="msg-privacy" class="msg"></div>
+        </div>
+
+        <!-- 이용 동의 (약관/법령) -->
+        <div class="field">
+          <div class="label">이용 동의</div>
+          <label style="display:flex;align-items:center;gap:8px;margin:6px 0;">
+            <input type="checkbox" id="agreeTerms" required />
+            <span>이용약관에 동의합니다. (<a href="./terms.html" target="_blank" rel="noopener">열기</a>)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;margin:6px 0;">
+            <input type="checkbox" id="agreeLaws" required />
+            <span>관련 법령 안내를 확인했습니다. (<a href="./laws.html" target="_blank" rel="noopener">열기</a>)</span>
+          </label>
+          <div id="msg-agree2" class="msg"></div>
+        </div>
+
+        <button class="submit" type="submit">회원가입</button>
+        <div class="divider"></div>
+        <div class="foot">이미 계정이 있으신가요? <a href="./login.html">로그인</a></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 주소검색 레이어 (임베드) -->
+  <div id="addrLayer" role="dialog" aria-modal="true">
+    <div id="addrInner">
+      <div id="addrHead">
+        <span>주소검색</span>
+        <button type="button" id="addrClose" class="btn">닫기</button>
+      </div>
+      <div id="addrFrame"></div>
+    </div>
+  </div>
+
+  <script>
+  /* Firebase 초기화 */
+  const firebaseConfig = {
+    apiKey: "AIzaSyDaBujyT_Uub2hQfZl_MksashSOCXtpvu0",
+    authDomain: "daengroad-98550.firebaseapp.com",
+    projectId: "daengroad-98550",
+    storageBucket: "daengroad-98550.appspot.com",
+    messagingSenderId: "604728367805",
+    appId: "1:604728367805:web:9c6bed8f4d71a027baf5d4"
+  };
+  if (firebase.apps.length === 0) firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db   = firebase.firestore();
+
+  /* 에러코드 → 메시지 (워커와 동일) */
+  function authMsg(err){
+    const code = err && err.code ? String(err.code) : '';
+    switch(code){
+      case 'auth/invalid-email': return '이메일 형식이 올바르지 않습니다.';
+      case 'auth/email-already-in-use': return '이미 가입된 이메일입니다.';
+      case 'auth/weak-password': return '비밀번호가 너무 약합니다. 6자 이상으로 설정하세요.';
+      case 'auth/network-request-failed': return '네트워크 오류입니다. 인터넷 연결을 확인하세요.';
+      default: return (err && err.message) ? ('오류: ' + err.message) : '요청을 처리하지 못했습니다.';
+    }
+  }
+
+  /* 이메일(아이디) 조립 & 검증 — 워커와 동일 로직/문구 */
+  const emailLocal = document.getElementById('emailLocal');
+  const emailDomainSel = document.getElementById('emailDomainSel');
+  const emailDomainDirect = document.getElementById('emailDomainDirect');
+  const msgEmail = document.getElementById('msg-email');
+  const msgUserId = document.getElementById('msg-userid');
+  const emailHidden = document.getElementById('email');
+
+  const reLocal  = /^[A-Za-z0-9._-]{1,64}$/;
+  const reDomain = /^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+  const reEmail  = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function buildEmail(){
+    const local = (emailLocal.value||'').trim();
+    let domain = emailDomainSel.value;
+    if(domain==='direct') domain = (emailDomainDirect.value||'').trim();
+    if(!local || !domain) return '';
+    return `${local}@${domain}`;
+  }
+  function validateEmail(){
+    const local = (emailLocal.value||'').trim();
+    let domain = emailDomainSel.value;
+    if(domain==='direct') domain = (emailDomainDirect.value||'').trim();
+
+    msgEmail.textContent = ''; msgEmail.classList.remove('ok');
+    msgUserId.textContent = '';
+
+    if(!local){ msgUserId.textContent = '이메일 아이디(왼쪽 칸)를 입력하세요.'; return false; }
+    if(!reLocal.test(local)){ msgUserId.textContent = '이메일 아이디는 영문/숫자/._-만 사용할 수 있습니다.'; return false; }
+    if(!domain){ msgEmail.textContent = '도메인을 선택하거나 직접 입력하세요.'; return false; }
+    if(emailDomainSel.value==='direct' && !reDomain.test(domain)){ msgEmail.textContent = '도메인 형식이 올바르지 않습니다. (예: example.com)'; return false; }
+    const email = `${local}@${domain}`;
+    if(!reEmail.test(email)){ msgEmail.textContent = '이메일 형식이 올바르지 않습니다.'; return false; }
+    emailHidden.value = email;
+    return true;
+  }
+  emailLocal.addEventListener('input', validateEmail);
+  emailDomainSel.addEventListener('change', ()=>{
+    if(emailDomainSel.value==='direct'){
+      emailDomainDirect.style.display=''; emailDomainDirect.focus();
+    }else{
+      emailDomainDirect.style.display='none'; emailDomainDirect.value='';
+    }
+    validateEmail();
+  });
+  emailDomainDirect.addEventListener('input', validateEmail);
+
+  /* 중복확인 — 워커와 동일 UX/문구 */
+  document.getElementById('btnDup').addEventListener('click', async ()=>{
+    if(!validateEmail()) return;
+    const btn = document.getElementById('btnDup');
+    btn.disabled = true; btn.textContent = '확인 중...';
+    try{
+      const methods = await auth.fetchSignInMethodsForEmail(emailHidden.value);
+      if(methods && methods.length > 0){
+        msgEmail.textContent = '이미 사용 중인 이메일입니다. 다른 이메일을 선택하세요.';
+      }else{
+        msgEmail.textContent = '사용 가능한 이메일입니다.';
+        msgEmail.classList.add('ok');
+      }
+    }catch(err){
+      console.error(err);
+      msgEmail.textContent = '중복 확인 중 오류가 발생했습니다. 네트워크를 확인하세요.';
+    }finally{
+      btn.disabled = false; btn.textContent = '중복확인';
+    }
+  });
+
+  /* 비밀번호 — 워커 동일 문구 */
+  const pw  = document.getElementById('pw');
+  const pw2 = document.getElementById('pw2');
+  const mPw = document.getElementById('msg-pw');
+  const mPw2= document.getElementById('msg-pw2');
+
+  pw.addEventListener('input', ()=>{
+    mPw.textContent = pw.value.length >= 6 ? '' : '비밀번호는 최소 6자 이상입니다.';
+    mPw2.textContent = (pw2.value && pw.value !== pw2.value) ? '비밀번호가 일치하지 않습니다.' : '';
+  });
+  pw2.addEventListener('input', ()=>{
+    mPw2.textContent = (pw.value === pw2.value) ? '' : '비밀번호가 일치하지 않습니다.';
+  });
+
+  /* 휴대폰 — 워커 동일 정규식/문구 */
+  const rePhone=/^(?:\+?82[-\s]?)?0?1\d[-\s]?\d{3,4}[-\s]?\d{4}$/;
+  document.getElementById('phone').addEventListener('input',e=>{
+    document.getElementById('msg-phone').textContent = rePhone.test(e.target.value.trim()) ? '' : '휴대폰 형식이 올바르지 않습니다.';
+  });
+
+  /* 주소검색: 임베드(자동 채움) */
+  (function(){
+    const btn = document.getElementById('btnAddr');
+    const layer = document.getElementById('addrLayer');
+    const frame = document.getElementById('addrFrame');
+    const closeBtn = document.getElementById('addrClose');
+    const addrInput = document.getElementById('addr');
+    const addrDetail = document.getElementById('addrDetail');
+
+    function openPostcode(){
+      layer.style.display = 'block';
+      frame.innerHTML = '';
+      new daum.Postcode({
+        oncomplete: function(data){
+          const addr = data.roadAddress || data.jibunAddress || '';
+          addrInput.value = addr;
+          layer.style.display = 'none';
+          setTimeout(()=>addrDetail.focus(), 0);
+        },
+        width: '100%',
+        height: '100%'
+      }).embed(frame);
+    }
+    btn.addEventListener('click', openPostcode);
+    addrInput.addEventListener('focus', openPostcode);
+    addrInput.addEventListener('click', openPostcode);
+    addrInput.addEventListener('keydown', (e)=>{ e.preventDefault(); return false; });
+    closeBtn.addEventListener('click', ()=> layer.style.display='none');
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') layer.style.display='none'; });
+  })();
+
+  /* 반려견 동적 필드 */
+  (function(){
+    const dogsWrap = document.getElementById('dogs');
+    const addBtn = document.getElementById('addDog');
+
+    function dogBoxTemplate(idx){
+      return `
+        <div class="dog-box" data-dog="1">
+          <div class="dog-head">
+            <span>반려견 #${idx+1}</span>
+            <button type="button" class="dog-del">삭제</button>
+          </div>
+          <div class="row2-50">
+            <input class="input" type="text" name="dog_name[]" placeholder="이름" />
+            <input class="input" type="text" name="dog_breed[]" placeholder="견종" />
+          </div>
+          <div style="height:8px"></div>
+          <div class="row2-50">
+            <select class="input" name="dog_sex[]">
+              <option value="">성별</option>
+              <option value="M">수컷</option>
+              <option value="F">암컷</option>
+            </select>
+            <select class="input" name="dog_neutered[]">
+              <option value="">중성화 여부</option>
+              <option value="Y">예</option>
+              <option value="N">아니오</option>
+            </select>
+          </div>
+          <div style="height:8px"></div>
+          <div class="row2-50">
+            <input class="input" type="number" min="0" step="1" name="dog_age[]" placeholder="나이(년)" />
+            <input class="input" type="number" min="0" step="0.1" name="dog_weight[]" placeholder="몸무게(kg)" />
+          </div>
+          <div style="height:8px"></div>
+          <textarea class="input" name="dog_note[]" placeholder="특이사항(성격/질병/예방접종 등)"></textarea>
+        </div>`;
+    }
+
+    function renumber(){
+      const boxes = dogsWrap.querySelectorAll('[data-dog="1"]');
+      boxes.forEach((b, i)=> {
+        const head = b.querySelector('.dog-head span');
+        if (head) head.textContent = `반려견 #${i+1}`;
+      });
+    }
+
+    function addDogBox(){
+      const i = dogsWrap.querySelectorAll('[data-dog="1"]').length;
+      const div = document.createElement('div');
+      div.innerHTML = dogBoxTemplate(i);
+      dogsWrap.appendChild(div.firstElementChild);
+      renumber();
+    }
+
+    dogsWrap.addEventListener('click', (e)=>{
+      if (e.target.classList.contains('dog-del')){
+        const box = e.target.closest('[data-dog="1"]');
+        if (box) { box.remove(); renumber(); }
+      }
+    });
+
+    addBtn.addEventListener('click', addDogBox);
+    addDogBox(); // 기본 1마리
+  })();
+
+  /* 동의 체크 — 워커와 동일 문구 */
+  const agreePI   = document.getElementById('agreePI');
+  const agreeTerms= document.getElementById('agreeTerms');
+  const agreeLaws = document.getElementById('agreeLaws');
+  const mPrivacy  = document.getElementById('msg-privacy');
+  const mAgree2   = document.getElementById('msg-agree2');
+  function syncMsgs(){
+    mPrivacy.textContent = agreePI.checked ? '' : '동의가 필요합니다.';
+    mAgree2.textContent  = (agreeTerms.checked && agreeLaws.checked) ? '' : '동의가 필요합니다.';
+  }
+  ['change','input'].forEach(ev=>{
+    agreePI.addEventListener(ev, syncMsgs);
+    agreeTerms.addEventListener(ev, syncMsgs);
+    agreeLaws.addEventListener(ev, syncMsgs);
+  });
+  syncMsgs();
+
+  /* 제출 — 워커와 동일한 흐름/문구 + Firestore 저장 */
+  document.getElementById('protectorSignupForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!validateEmail()){ alert('이메일을 확인하세요.'); return; }
+    if(pw.value.length < 6){ mPw.textContent='비밀번호는 최소 6자 이상입니다.'; pw.focus(); return; }
+    if(pw.value !== pw2.value){ mPw2.textContent='비밀번호가 일치하지 않습니다.'; pw2.focus(); return; }
+    if(!rePhone.test(document.getElementById('phone').value.trim())){ alert('휴대폰 번호 확인'); return; }
+    if(!(document.getElementById('addr').value.trim())){ alert('주소를 검색으로 입력하세요.'); return; }
+    if(!agreePI.checked){ mPrivacy.textContent='동의가 필요합니다.'; return; }
+    if(!agreeTerms.checked || !agreeLaws.checked){ mAgree2.textContent='동의가 필요합니다.'; return; }
+
+    // (선택) 로컬 백업
+    try{
+      const dogBoxes = document.querySelectorAll('#dogs [data-dog="1"]');
+      const dogs = Array.from(dogBoxes).map(box => ({
+        name: box.querySelector('[name="dog_name[]"]').value.trim(),
+        breed: box.querySelector('[name="dog_breed[]"]').value.trim(),
+        sex: box.querySelector('[name="dog_sex[]"]').value,
+        neutered: box.querySelector('[name="dog_neutered[]"]').value,
+        age: box.querySelector('[name="dog_age[]"]').value,
+        weight: box.querySelector('[name="dog_weight[]"]').value,
+        note: box.querySelector('[name="dog_note[]"]').value.trim(),
+      }));
+      const record = {
+        role:'protector',
+        email: document.getElementById('email').value,
+        name: document.getElementById('name').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        addr: (document.getElementById('addr').value||'').trim(),
+        addrDetail: (document.getElementById('addrDetail').value||'').trim(),
+        dogs,
+        agreedAt: new Date().toISOString()
+      };
+      localStorage.setItem('daengroad_protector_'+Date.now(), JSON.stringify(record));
+    }catch(_){}
+
+    const next = new URLSearchParams(location.search).get('next') || './protector.html';
+    try{
+      const emailVal = document.getElementById('email').value;
+      const cred = await auth.createUserWithEmailAndPassword(emailVal, pw.value);
+      try{ await cred.user.updateProfile({ displayName: document.getElementById('name').value.trim() }); }catch(_){}
+      const uid = cred.user.uid;
+
+      // Firestore 저장
+      const dogBoxes = document.querySelectorAll('#dogs [data-dog="1"]');
+      const dogs = Array.from(dogBoxes).map(box => ({
+        name: box.querySelector('[name="dog_name[]"]').value.trim(),
+        breed: box.querySelector('[name="dog_breed[]"]').value.trim(),
+        sex: box.querySelector('[name="dog_sex[]"]').value,
+        neutered: box.querySelector('[name="dog_neutered[]"]').value,
+        age: box.querySelector('[name="dog_age[]"]').value,
+        weight: box.querySelector('[name="dog_weight[]"]').value,
+        note: box.querySelector('[name="dog_note[]"]').value.trim(),
+      }));
+
+      await db.collection('users').doc(uid).set({
+        uid,
+        role: 'protector',
+        email: emailVal,
+        name: document.getElementById('name').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        addr: (document.getElementById('addr').value||'').trim(),
+        addrDetail: (document.getElementById('addrDetail').value||'').trim(),
+        dogs,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      alert('회원가입이 완료되었습니다.');
+      location.href = next;
+    }catch(err){
+      alert(authMsg(err));
+    }
+  });
+  </script>
+</body>
+</html>

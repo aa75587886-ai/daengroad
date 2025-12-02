@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>댕로드 - 보호자</title>
+
+<!-- 다음(카카오) 우편번호 -->
+<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+
+<style>
+  :root{ --brand:#ff7a00; --text:#222; --muted:#666; --line:#eee; --card:#fff; --bg:#f7f7f7; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Noto Sans KR,Arial,sans-serif; color:var(--text); background:var(--bg); }
+
+  /* ===== 헤더 ===== */
+  .header{ position:sticky; top:0; z-index:20; background:#fff; padding:10px 12px 8px; border-bottom:4px solid var(--brand); }
+  .header-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .header-left{ display:flex; align-items:center; gap:10px; min-width:0; }
+  #headerAvatar{ width:36px; height:36px; border-radius:50%; object-fit:cover; border:1px solid #eee; background:#fafafa; flex:0 0 auto; }
+  .welcome{ font-size:13px; font-weight:800; color:#444; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand img{ height:40px; width:auto; display:block; }
+  .brand .name{ color:var(--brand); font-weight:900; font-size:16px; letter-spacing:-0.02em; margin-left:2px; }
+
+  /* ===== 서브헤더 ===== */
+  .subheader{ position:sticky; top:78px; z-index:15; display:flex; align-items:center; justify-content:space-between; background:#fff; padding:8px 12px 9px; border-bottom:1px solid var(--line); }
+  .title-wrap{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .page-title{ margin:0; font-size:20px; font-weight:900; letter-spacing:-0.3px; }
+  .hint{ font-size:12px; color:#888; font-weight:600; }
+  .sub-actions{ display:flex; align-items:center; gap:8px; }
+  .chip{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; font-size:12px; color:#333; }
+  .btn-mini{ background:var(--brand); color:#fff; border:0; border-radius:14px; padding:6px 10px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 2px 8px rgba(255,122,0,.2); }
+  .link-orange{ color:var(--brand); text-decoration:none; font-weight:800; font-size:13px; }
+
+  /* ===== 공통 ===== */
+  .page{ padding:14px 12px 84px; }
+  .narrow, .card, .balance-card, .input-wrap, .quick-grid, .history .filter, .history-list,
+  .addr, .select-row, .dog-list, .memo, .reservation, .bottom-btn, .profile-card { max-width:480px; margin-left:auto; margin-right:auto; }
+
+  .btn-sm{ background:var(--brand); color:#fff; border:0; box-shadow:0 4px 12px rgba(255,122,0,.18); font-size:13px; padding:8px 10px; border-radius:10px; cursor:pointer; }
+  .btn-sm:active{ transform:translateY(1px); }
+  .btn-outline{ background:#fff; color:var(--brand); border:1.5px solid var(--brand); box-shadow:none; }
+  .btn-block{ display:block; width:100%; max-width:480px; margin-left:auto; margin-right:auto; } /* charge 버튼 폭 고정 */
+  .btn-xs{ padding:6px 10px; font-size:12px; border-radius:8px; }
+
+  /* ===== 충전 ===== */
+  .balance-card{ background:var(--brand); color:#fff; border-radius:14px; padding:24px 16px; text-align:center; margin:8px auto 14px; box-shadow:0 8px 20px rgba(255,122,0,.22); }
+  .balance-label{ opacity:.95; font-size:14px; margin-bottom:8px; font-weight:700; }
+  .balance-amount{ font-size:32px; font-weight:900; }
+  .field-label{ display:block; font-weight:800; margin:10px auto 6px; max-width:480px; }
+  .input-wrap{ position:relative; }
+  .input{ width:100%; padding:10px 40px 10px 12px; font-size:16px; background:#fff; border:1px solid #ddd; border-radius:10px; outline:none; }
+  .suffix{ position:absolute; right:12px; top:50%; transform:translateY(-50%); color:#bbb; font-weight:800; }
+  .quick-grid{ margin-top:8px; margin-bottom:10px; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .quick-btn{ background:#fff; color:#fff; color:var(--brand); border:1.5px solid var(--brand); box-shadow:none; font-size:14px; padding:10px 12px; border-radius:10px; cursor:pointer; }
+  .quick-btn.active{ background:var(--brand); color:#fff; }
+  .history{ margin-top:14px; }
+  .history h3{ margin:6px auto 8px; font-size:16px; max-width:480px; }
+  /* ▼▼ FIX: 조회 UI 가독성/통일 (워커와 동일 36px 높이 + 반응형 그리드) ▼▼ */
+  .filter{
+    display:grid;
+    grid-template-columns:1fr 20px 1fr auto; /* FIX: 날짜 2칸+구분자+버튼이 한 줄에 보이게 */
+    gap:8px;
+    align-items:center;
+    background:#fff; padding:8px; border:1px solid #ddd; border-radius:10px; width:100%;
+  } /* FIX */
+  .filter input[type="date"]{
+    width:100%; /* FIX: 고정폭(150px) 제거 → 컨테이너에 맞게 */
+    padding:8px 10px; border:1px solid #ddd; border-radius:8px; background:#fff; font-size:13px;
+    height:36px; /* FIX: 워커와 동일 터치 타깃 */
+  }
+  .filter .btn-sm{ height:36px; min-width:96px; } /* FIX: 조회 버튼 크기 고정 */
+  @media (max-width:360px){
+    .filter{ grid-template-columns:1fr 1fr; }        /* FIX: 좁은 화면에 두 줄 배치 */
+    .filter span{ justify-self:center; }             /* FIX: ~ 기호 중앙 정렬 */
+    .filter .btn-sm{ grid-column:1 / -1; justify-self:end; } /* FIX: 버튼은 아래줄 우측 정렬 */
+  }
+  /* ▲▲ FIX 끝 ▲▲ */
+
+  .history-list{ list-style:none; padding:0; margin:10px auto 0; width:100%; max-width:480px; }
+  .history-item{ background:#fff; border:1px solid #eee; border-radius:10px; padding:10px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+  .hist-left{ display:flex; flex-direction:column; }
+  .hist-date{ font-size:12px; color:#666; }
+  .hist-amount{ font-weight:900; }
+
+  /* ===== 픽업 ===== */
+  .toggle-buttons{ display:flex; justify-content:center; gap:8px; margin:6px 0 12px; }
+  .toggle-buttons button{ flex:1; max-width:160px; }
+  .toggle-buttons .btn-outline.is-active{ background:var(--brand); color:#fff; }
+  .addr{ display:flex; gap:8px; align-items:center; margin:8px auto 12px; }
+  .addr input{ flex:1; padding:10px; border:1px solid #ddd; border-radius:10px; background:#fff; font-size:14px; }
+  .select-row{ display:flex; gap:8px; flex-wrap:wrap; margin:6px auto 10px; }
+  .dog-list{ display:flex; flex-direction:column; gap:10px; }
+  .dog-card{ border:1px solid #ddd; border-radius:10px; background:#fff; padding:10px; }
+  .dog-card span{ display:block; font-size:13px; margin:2px 0; }
+  .memo{ width:100%; margin:10px auto; padding:10px; font-size:14px; border:1px solid #ccc; border-radius:10px; background:#fff; }
+  .reservation{ display:none; margin:6px auto 12px; width:100%; }
+  .reservation label{ display:block; margin:4px 0 6px; font-size:14px; font-weight:800; }
+  .reserve-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .reserve-row input[type="date"], .reserve-row input[type="time"]{ padding:10px; border:1px solid #ddd; border-radius:10px; background:#fff; }
+
+  .bottom-btn{ display:block; width:100%; max-width:480px; padding:12px; font-size:16px; border:0; border-radius:30px; background:var(--brand); color:#fff; cursor:pointer; margin:14px auto 0; }
+
+  /* ===== 내정보 (첫 화면) ===== */
+  .profile-card{
+    background:#fff; border:1px solid #eee; border-radius:14px; padding:18px; margin:10px auto; box-shadow:0 8px 18px rgba(0,0,0,.04);
+    max-width:340px; /* FIX: 카드 최대폭 축소(폰 한 화면 안에 들어오게, 워커 통일) */
+  }
+  .pf-photo{ width:160px; height:160px; border-radius:50%; border:1px solid #ddd; object-fit:cover; background:#fafafa; display:block; margin:0 auto; }
+  .pf-photo-ctrl{ display:flex; justify-content:center; margin-top:8px; }
+  .pf-photo-tools{ display:none; justify-content:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .pf-photo-tools.show{ display:flex; }
+  .pf-title{ text-align:center; font-size:12px; color:#666; font-weight:700; margin-bottom:8px; }
+  .pf-list{ margin-top:14px; }
+  .pf-row{ display:flex; justify-content:center; gap:8px; font-size:14px; line-height:1.8; }
+  .pf-key{ color:#333; font-weight:800; }
+  .pf-val{ color:#222; }
+  .pf-actions{ display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+  .hidden{ display:none !important; }
+
+  /* ===== 진행상황 사진(워커 피드) ===== */
+  .walk-feed{ margin:12px auto 0; }
+  .walk-feed-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:6px; }
+  .walk-feed-head h3{ margin:0; font-size:16px; }
+  .small-muted{ font-size:12px; color:#888; }
+  .walk-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .walk-item{ border-radius:10px; overflow:hidden; background:#fff; border:1px solid #eee; }
+  .walk-item img{ width:100%; height:100%; aspect-ratio:1/1; object-fit:cover; display:block; }
+  .walk-empty{ font-size:13px; color:#666; text-align:center; padding:8px 0; }
+
+  /* 모달/탭바 */
+  .modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:1000; }
+  .modal.open{ display:flex; }
+  .backdrop{ position:absolute; inset:0; background:rgba(0,0,0,.35); }
+  .sheet{ position:relative; background:#fff; border-radius:14px; width:min(560px, 92vw); max-height:80vh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.28); padding:14px; }
+  .sheet.small{ width:min(360px, 92vw); }
+  .sheet h3{ margin:4px 0 10px; font-size:16px; }
+  .sheet .row{ display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+  #postcodeLayer{ width:100%; height:420px; border:1px solid #eee; border-radius:10px; overflow:hidden; }
+
+  .tabbar{ position:fixed; left:0; right:0; bottom:0; height:56px; display:flex; align-items:center; justify-content:space-around; background:#fff; border-top:4px solid var(--brand); }
+  .tab{ flex:1; height:100%; background:none; border:0; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#444; font-size:13px; gap:3px; font-weight:800; }
+  .tab.active{ color:var(--brand); }
+  .tab .dot{ width:18px; height:18px; border-radius:50%; background:currentColor; opacity:.18; }
+  .tab.active .dot{ opacity:1; }
+  .tab, .tab *{ line-height:1; }
+
+  #chargeBtn{ margin-top:18px; padding:16px 18px; font-size:17px; border-radius:12px; }
+
+  /* 반려견 칩 */
+  .chip-dog{ border:1.5px solid var(--brand); color:var(--brand); border-radius:999px; padding:6px 10px; font-weight:800; font-size:12px; display:inline-block; }
+
+  /* 즐겨찾기 칩 */
+  .fav-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 10px; border:1px solid #ddd; border-radius:999px;
+    background:#fff; font-size:12px; margin:2px; cursor:pointer;
+  }
+  .fav-chip .remove{ font-weight:900; cursor:pointer; opacity:.6; margin-left:6px; }
+</style>
+</head>
+<body>
+
+  <!-- 헤더 -->
+  <div class="header">
+    <div class="header-row">
+      <div class="header-left">
+        <img id="headerAvatar" src="assets/profile-placeholder.png" alt="프로필">
+        <div class="welcome" id="welcomeMsg">보호자님 어서오세요</div>
+      </div>
+      <div class="header-right brand">
+        <img src="assets/logo.png" alt="댕로드 로고">
+      </div>
+    </div>
+  </div>
+
+  <!-- 서브헤더 -->
+  <div class="subheader">
+    <div class="title-wrap">
+      <h1 class="page-title" id="pageTitle">내정보</h1>
+      <span class="hint" id="titleHint" style="display:none"></span>
+    </div>
+    <div class="sub-actions" id="subActions">
+      <span class="chip" id="headerBalance"><strong>잔액</strong> 0원</span>
+      <button class="btn-mini" id="toCharge">충전하기</button>
+    </div>
+  </div>
+
+  <!-- ========== 충전하기 ========== -->
+  <main class="page" id="page-charge" style="display:none">
+    <section class="balance-card">
+      <div class="balance-label">충전 잔액</div>
+      <div class="balance-amount" id="balanceText">0원</div>
+    </section>
+
+    <label class="field-label" for="chargeInput">충전 금액</label>
+    <div class="input-wrap">
+      <input id="chargeInput" type="number" class="input" placeholder="0" inputmode="numeric" />
+      <span class="suffix">원</span>
+    </div>
+
+    <div class="quick-grid" aria-label="빠른 금액 선택">
+      <button class="quick-btn" data-amount="30000">30,000</button>
+      <button class="quick-btn" data-amount="60000">60,000</button>
+      <button class="quick-btn" data-amount="90000">90,000</button>
+      <button class="quick-btn" data-amount="120000">120,000</button>
+    </div>
+
+    <button class="btn-sm btn-block" id="chargeBtn">충전하기</button>
+
+    <section class="history" id="history">
+      <h3>충전내역</h3>
+      <div class="filter">
+        <input type="date" id="fromDate" aria-label="시작일">
+        <span>~</span>
+        <input type="date" id="toDate" aria-label="종료일">
+        <button class="btn-sm" id="filterBtn">조회</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </section>
+  </main>
+
+  <!-- ========== 픽업신청 (진행상황/호출하기 + 사진 피드) ========== -->
+  <main class="page" id="page-pickup" style="display:none">
+    <div class="narrow">
+      <div class="toggle-buttons">
+        <button id="btnNow" class="btn-sm btn-outline is-active">바로 호출</button>
+        <button id="btnReserve" class="btn-sm btn-outline">예약 호출</button>
+      </div>
+
+      <div class="addr">
+        <!-- ✅ 수기 입력 금지 -->
+        <input type="text" id="pickup" name="pickup_addr" placeholder="픽업 주소를 입력하세요"
+               readonly autocomplete="off" inputmode="none" aria-readonly="true">
+        <button class="btn-sm" id="findAddr">주소검색</button>
+      </div>
+      <!-- ✅ 추가된 안내문구 -->
+      <p id="pickupHint" class="hint" style="max-width:480px; margin:-4px auto 8px;">
+        ‘바로 호출’을 누르면 프로필에 저장된 집 주소가 자동으로 입력됩니다. 집이 아니면 [주소검색]으로 변경하세요.
+      </p>
+
+      <div class="select-row">
+        <button class="btn-sm" id="openDogSelect">반려견 선택</button>
+      </div>
+
+      <!-- 즐겨찾기 추가 UI (추가됨) -->
+      <div class="select-row" id="favAddrRow" style="justify-content:space-between; align-items:center; margin-top:6px;">
+        <button class="btn-sm btn-outline" id="addFavAddr">⭐ 즐겨찾기 추가</button>
+        <button class="btn-sm" id="useHomeAddr">집 주소 불러오기</button>
+      </div>
+      <div id="favAddrChips" style="max-width:480px; margin:8px auto 0; display:flex; flex-wrap:wrap; gap:6px;"></div>
+
+      <div class="dog-list" id="dogList"></div>
+
+      <textarea class="memo" id="memo" placeholder="산책시 주의상황 기재 해주세요"></textarea>
+
+      <div class="reservation" id="reservationBox">
+        <label>예약 설정</label>
+        <div class="reserve-row">
+          <input type="date" id="reserveDate">
+          <input type="time" id="reserveTime" step="900">
+        </div>
+      </div>
+
+      <button class="bottom-btn" id="actionBtn">호출하기</button>
+
+      <!-- 워커 사진 피드 -->
+      <section class="walk-feed" id="walkFeed">
+        <div class="walk-feed-head">
+          <h3>진행상황 사진</h3>
+          <span class="small-muted" id="walkFeedHint">워커가 사진을 올리면 자동으로 표시됩니다.</span>
+        </div>
+        <div class="walk-grid" id="walkGrid"></div>
+        <div class="walk-empty" id="walkEmpty" style="display:none">아직 올라온 사진이 없어요.</div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========== 내정보 (첫 화면) ========== -->
+  <main class="page" id="page-profile">
+    <section class="profile-card">
+      <div class="pf-title">프로필사진</div>
+      <img id="pf_avatar_preview" class="pf-photo" src="assets/profile-placeholder.png" alt="프로필">
+      <div class="pf-photo-ctrl">
+        <button class="btn-sm btn-xs" id="pfPhotoEditToggle">편집</button>
+      </div>
+      <div class="pf-photo-tools" id="pfPhotoTools">
+        <label class="btn-sm btn-xs" id="pf_uploadLabel" for="pf_avatar">업로드</label>
+        <input id="pf_avatar" type="file" accept="image/*" style="display:none">
+        <button class="btn-sm btn-xs btn-outline" id="pf_avatar_remove" type="button">삭제</button>
+      </div>
+
+      <!-- 보기모드 -->
+      <div class="pf-list" id="pf_view"></div>
+
+      <!-- 수정모드 -->
+      <div id="pf_edit" class="hidden">
+        <div style="display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px;"> <!-- FIX: 2열 → 1열로 변경 -->
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">닉네임</label>
+            <input id="pf_nick" placeholder="예: 똘이네">
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">이름</label>
+            <input id="pf_name" placeholder="홍길동">
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">휴대폰</label>
+            <input id="pf_phone" placeholder="010-0000-0000">
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">이메일 (읽기전용)</label>
+            <input id="pf_email" placeholder="example@email.com" disabled>
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">우편번호</label>
+            <input id="pf_zip" placeholder="-">
+          </div>
+          <!-- (기존 빈 칸 제거) --> <!-- FIX: 불필요한 빈 그리드 셀 제거 -->
+          <div style="grid-column:1 / span 1;"> <!-- FIX: 1열 구조에 맞게 span 1 -->
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">주소</label>
+            <div style="display:flex; gap:8px;">
+              <!-- ✅ 수기 입력 금지 -->
+              <input id="pf_addr1" name="profile_addr1" placeholder="도로명 주소" style="flex:1;"
+                     readonly autocomplete="off" inputmode="none" aria-readonly="true" title="주소검색 버튼을 이용하세요.">
+              <button class="btn-sm btn-outline" id="pf_findAddr" type="button">주소검색</button>
+            </div>
+          </div>
+          <div style="grid-column:1 / span 1;"> <!-- FIX: 1열 구조에 맞게 span 1 -->
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">상세 주소</label>
+            <input id="pf_addr2" placeholder="동/호수 포함">
+          </div>
+        </div>
+      </div>
+
+      <div class="pf-actions">
+        <button class="btn-sm" id="accEditBtn">수정</button>
+        <button class="btn-sm hidden" id="accSaveBtn">저장</button>
+        <button class="btn-sm btn-outline hidden" id="accCancelBtn">취소</button>
+        <button class="btn-sm btn-outline" id="pwChangeBtn">비밀번호변경</button>
+        <!-- 로그아웃 -->
+        <button class="btn-sm btn-outline" id="btnLogout" type="button">로그아웃</button>
+      </div>
+    </section>
+
+    <!-- 반려견 관리 -->
+    <section class="profile-card" id="cardPets">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h3 style="margin:0; font-size:16px;">반려견 관리</h3>
+        <div>
+          <button class="btn-sm" id="petEditBtn">수정</button>
+          <button class="btn-sm hidden" id="petSaveBtn">저장</button>
+          <button class="btn-sm btn-outline hidden" id="petCancelBtn">취소</button>
+        </div>
+      </div>
+
+      <div id="petView" style="margin-top:10px;">
+        <div class="chips" id="petChips"></div>
+      </div>
+
+      <div id="petEdit" class="hidden" style="margin-top:10px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:end;">
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">대상 선택</label>
+            <select id="petSelect"></select>
+          </div>
+          <div style="display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
+            <button class="btn-sm" id="btnNewPet" type="button">새로추가</button>
+            <button class="btn-sm" id="btnDeletePet" type="button">삭제</button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">이름</label>
+            <input id="petName" placeholder="똘이">
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">견종</label>
+            <input id="petBreed" placeholder="말티즈">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px;">
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">나이(년)</label>
+            <input id="petAge" type="number" min="0" step="1" placeholder="3">
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">몸무게(kg)</label>
+            <input id="petWeight" type="number" min="0" step="0.1" placeholder="3.5">
+          </div>
+          <div>
+            <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">중성화</label>
+            <select id="petNeutered">
+              <option value="">선택</option>
+              <option value="yes">예</option>
+              <option value="no">아니오</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">산책시 주의상황</label>
+          <textarea id="petNotes" placeholder="산책시 주의상황 기재 해주세요" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:10px; background:#fff; min-height:84px; resize:vertical;"></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 탭바 -->
+  <nav class="tabbar">
+    <button class="tab" id="tab-charge"><span class="dot"></span>충전</button>
+    <button class="tab" id="tab-pickup"><span class="dot"></span>진행/픽업</button>
+    <button class="tab active" id="tab-profile"><span class="dot"></span>내정보</button>
+  </nav>
+
+  <!-- 반려견 선택 모달 -->
+  <div class="modal" id="dogModal" aria-hidden="true">
+    <div class="backdrop" data-close="#dogModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dogTitle">
+      <h3 id="dogTitle">반려견 선택</h3>
+      <ul class="list" id="dogSelectList"></ul>
+      <div class="row">
+        <button class="btn-sm btn-outline" data-close="#dogModal">취소</button>
+        <button class="btn-sm" id="dogSelectConfirm">선택 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 주소검색 모달 -->
+  <div class="modal" id="postcodeModal" aria-hidden="true">
+    <div class="backdrop" data-close="#postcodeModal"></div>
+    <div class="sheet small" role="dialog" aria-modal="true" aria-labelledby="addrTitle">
+      <h3 id="addrTitle">주소 검색</h3>
+      <div id="postcodeLayer"></div>
+      <div class="row">
+        <button class="btn-sm" data-close="#postcodeModal">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 비밀번호 변경 모달 -->
+  <div class="modal" id="pwModal" aria-hidden="true">
+    <div class="backdrop" data-close="#pwModal"></div>
+    <div class="sheet small" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+      <h3 id="pwTitle">비밀번호 변경</h3>
+      <div id="pwForm">
+        <div id="pwCurrentWrap">
+          <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">현재 비밀번호</label>
+          <input type="password" id="pwCurrent" placeholder="현재 비밀번호">
+        </div>
+        <div style="margin-top:8px;">
+          <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">새 비밀번호</label>
+          <input type="password" id="pwNew" placeholder="8자 이상, 숫자/문자 포함">
+        </div>
+        <div style="margin-top:8px;">
+          <label style="display:block; font-size:12px; color:#666; margin-bottom:6px;">새 비밀번호 확인</label>
+          <input type="password" id="pwNew2" placeholder="한 번 더 입력">
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn-sm btn-outline" data-close="#pwModal">취소</button>
+        <button class="btn-sm" id="pwChangeConfirm">변경</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  /* ===== 유틸/상태/기존 기능 ===== */
+  function $(sel){ return document.querySelector(sel); }
+  function $all(sel, root){ return Array.from((root||document).querySelectorAll(sel)); }
+  function debounce(fn, ms){ var t; ms=ms||300; return function(){ var a=arguments; clearTimeout(t); t=setTimeout(function(){ fn.apply(null,a); }, ms); }; }
+  function fmt(n){ return Number(n||0).toLocaleString('ko-KR') + '원'; }
+  function phoneHyphen(v){
+    v = String(v||'').replace(/[^0-9]/g,'');
+    if (v.length < 4) return v;
+    if (v.length < 7) return v.replace(/^(\d{2,3})(\d+)/,'$1-$2');
+    return v.replace(/^(\d{2,3})(\d{3,4})(\d{4}).*$/,'$1-$2-$3');
+  }
+  function poorHash(s){ var h=5381,i=0; s=String(s||''); for(i=0;i<s.length;i++){ h=((h<<5)+h)+s.charCodeAt(i); h=h|0; } return String(h); }
+
+  var DEFAULT_AVATAR = "assets/profile-placeholder.png";
+  var balance = Number(localStorage.getItem('dr_balance') || 50000);
+  var ledger = JSON.parse(localStorage.getItem('dr_ledger') || '[]');
+  if(ledger.length===0){
+    ledger = [
+      {date:'2025-08-20', amount:30000, method:'카드'},
+      {date:'2025-08-28', amount:60000, method:'계좌'},
+      {date:'2025-09-03', amount:90000, method:'카드'},
+      {date:'2025-09-10', amount:120000, method:'카드'}
+    ];
+  }
+  var pets = JSON.parse(localStorage.getItem('dr_pets') || '[]');
+
+  /* 안전한 선택수 계산(Set 미지원 대비) */
+  var selectedDogIds = (typeof Set!=='undefined') ? new Set() : { _m:{}, add:function(x){this._m[x]=1;}, delete:function(x){delete this._m[x];}, has:function(x){return !!this._m[x];} };
+  function selCount(){ return (selectedDogIds.size!==undefined) ? selectedDogIds.size : Object.keys(selectedDogIds._m).length; }
+
+  var auth = JSON.parse(localStorage.getItem('dr_auth') || '{"passwordHash":""}');
+
+  var WALK_POLL_MS = 5000;
+  var walkTimer = null;
+
+  function buildWelcome(){
+    var prof = JSON.parse(localStorage.getItem('dr_profile') || '{}');
+    var petsLocal = JSON.parse(localStorage.getItem('dr_pets') || '[]');
+    var nick = (prof.nick||'').trim();
+    var petFirst = (petsLocal[0] && petsLocal[0].name) ? petsLocal[0].name.trim() : '';
+    var who = nick || petFirst || '';
+    $('#welcomeMsg').textContent = (who ? who + ' ' : '') + '보호자님 어서오세요';
+    $('#headerAvatar').src = prof.avatar || DEFAULT_AVATAR;
+  }
+  function updateHeaderBalance(){ var el = $('#headerBalance'); if(el) el.innerHTML = '<strong>잔액</strong> ' + fmt(balance); }
+
+  function showPage(which){
+    var pages = { charge: $('#page-charge'), pickup: $('#page-pickup'), profile: $('#page-profile') };
+    var tabs  = { charge: $('#tab-charge'),  pickup: $('#tab-pickup'),  profile: $('#tab-profile')  };
+    Object.keys(pages).forEach(function(k){ pages[k].style.display = (k===which)?'block':'none'; });
+    Object.keys(tabs).forEach(function(k){ tabs[k].classList.toggle('active', k===which); });
+
+    var pageTitle = $('#pageTitle'), titleHint = $('#titleHint'), subActions = $('#subActions');
+    subActions.innerHTML = '';
+    if(which === 'charge'){
+      pageTitle.textContent = '충전하기';
+      titleHint.style.display = 'inline';
+      var a = document.createElement('a'); a.href='#history'; a.className='link-orange'; a.textContent='충전내역'; subActions.appendChild(a);
+    }else{
+      pageTitle.textContent = (which==='pickup') ? '픽업/예약/진행' : '내정보';
+      titleHint.style.display = 'none';
+      var bal = document.createElement('span'); bal.className='chip'; bal.id='headerBalance'; bal.innerHTML='<strong>잔액</strong> '+fmt(balance);
+      var btn = document.createElement('button'); btn.className='btn-mini'; btn.textContent='충전하기'; btn.onclick=function(){ showPage('charge'); };
+      subActions.appendChild(bal); subActions.appendChild(btn);
+    }
+    if(which==='pickup'){ setNowMode(); startWalkFeed(); }
+    if(which==='profile') { loadProfile(); renderProfileView(); renderPetChips(); }
+  }
+  $('#tab-charge').addEventListener('click', function(){ showPage('charge'); });
+  $('#tab-pickup').addEventListener('click', function(){ showPage('pickup'); });
+  $('#tab-profile').addEventListener('click', function(){ showPage('profile'); });
+  $('#toCharge').addEventListener('click', function(){ showPage('charge'); });
+
+  var balanceText = document.querySelector('#balanceText'), chargeInput = document.querySelector('#chargeInput'), chargeBtn = document.querySelector('#chargeBtn');
+  var quickBtns = Array.from(document.querySelectorAll('.quick-btn')), listEl = document.querySelector('#historyList'), fromEl = document.querySelector('#fromDate'), toEl = document.querySelector('#toDate'), filterBtn = document.querySelector('#filterBtn');
+  function refreshBalanceUI(){ if(balanceText){ balanceText.textContent = fmt(balance); } updateHeaderBalance(); }
+
+  /* ===== 충전 빠른금액: 여러개 선택 → 합산 */
+  if(quickBtns.length){
+    function recalcQuickSum(){
+      var sum = quickBtns
+        .filter(function(x){ return x.classList.contains('active'); })
+        .map(function(x){ return Number(x.getAttribute('data-amount')||0); })
+        .reduce(function(a,b){ return a+b; }, 0);
+      chargeInput.value = sum || '';
+    }
+    quickBtns.forEach(function(b){
+      b.addEventListener('click', function(){
+        b.classList.toggle('active');
+        recalcQuickSum();
+      });
+    });
+  }
+
+  if(chargeBtn){
+    chargeBtn.addEventListener('click', function(){
+      var add = Number(chargeInput.value || 0);
+      if(!isFinite(add) || add<=0){ alert('충전 금액을 입력하세요.'); return; }
+      balance += add; localStorage.setItem('dr_balance', String(balance));
+      var t=new Date(), yyyy=t.getFullYear(), mm=('0'+(t.getMonth()+1)).slice(-2), dd=('0'+t.getDate()).slice(-2);
+      ledger.unshift({date:(yyyy+'-'+mm+'-'+dd), amount:add, method:'카드'}); localStorage.setItem('dr_ledger', JSON.stringify(ledger));
+      chargeInput.value=''; quickBtns.forEach(function(x){ x.classList.remove('active'); }); refreshBalanceUI(); renderHistory();
+    });
+  }
+  function setDefaultRange(){ if(!toEl||!fromEl) return; var now=new Date(); toEl.value = now.toISOString().slice(0,10); var fromDate=new Date(now.getTime()-29*24*60*60*1000); fromEl.value = fromDate.toISOString().slice(0,10); }
+  function inRange(d,f,t){ return (!f||d>=f)&&(!t||d<=t); }
+  function renderHistory(){
+    if(!listEl) return;
+    var f=fromEl.value,t=toEl.value; listEl.innerHTML='';
+    var arr=ledger.filter(function(x){ return inRange(x.date,f,t); });
+    if(arr.length===0){
+      var li=document.createElement('li'); li.className='history-item';
+      li.innerHTML='<div class="hist-left"><div class="hist-date">내역 없음</div></div><div class="hist-amount">-</div>'; listEl.appendChild(li); return;
+    }
+    arr.forEach(function(x){
+      var li=document.createElement('li'); li.className='history-item';
+      li.innerHTML='<div class="hist-left"><div><strong>충전</strong> · '+x.method+'</div><div class="hist-date">'+x.date.split('-').join('.')+'</div></div><div class="hist-amount">+ '+fmt(x.amount)+'</div>';
+      listEl.appendChild(li);
+    });
+  }
+  if(filterBtn){ filterBtn.addEventListener('click', renderHistory); }
+
+  var btnNow=document.querySelector('#btnNow'), btnReserve=document.querySelector('#btnReserve'), reservationBox=document.querySelector('#reservationBox'), pickupActionBtn=document.querySelector('#actionBtn');
+  var addrBtn=document.querySelector('#findAddr'), addrInput=document.querySelector('#pickup');
+  var pickupHint=document.querySelector('#pickupHint');
+
+  /* ★ 저장된 집주소 합치기 */
+  function getHomeAddr(){
+    var prof = JSON.parse(localStorage.getItem('dr_profile') || '{}');
+    var a1 = (prof.addr1 || '').trim();
+    var a2 = (prof.addr2 || '').trim();
+    return a1 ? (a1 + (a2 ? ' ' + a2 : '')) : '';
+  }
+
+  /* ▼ 모드 전환 */
+  function setNowMode(){
+    if(!btnNow||!btnReserve||!reservationBox||!pickupActionBtn) return;
+    btnNow.classList.add('is-active');
+    btnReserve.classList.remove('is-active');
+    reservationBox.style.display='none';
+    pickupActionBtn.textContent='진행상황/호출하기';
+
+    // ★ 집주소 자동 채움 + 안내
+    var home = getHomeAddr();
+    if (addrInput){
+      if (home){
+        addrInput.value = home;
+        addrInput.title = '저장된 집 주소입니다. 집이 아니면 [주소검색]으로 변경하세요.';
+        if (pickupHint) pickupHint.textContent = '저장된 집 주소가 자동으로 입력되었습니다. 집이 아니면 [주소검색]으로 변경하세요.';
+      }else{
+        addrInput.value = '';
+        addrInput.placeholder = '집 주소가 없습니다. [주소검색]으로 입력하세요.';
+        addrInput.title = '집 주소가 없습니다. [주소검색]으로 입력하세요.';
+        if (pickupHint) pickupHint.textContent = '프로필에 집 주소가 없습니다. [내정보]에서 저장하거나 [주소검색]으로 입력하세요.';
+      }
+    }
+  }
+  function setReserveMode(){
+    if(!btnNow||!btnReserve||!reservationBox||!pickupActionBtn) return;
+    btnReserve.classList.add('is-active');
+    btnNow.classList.remove('is-active');
+    reservationBox.style.display='block';
+    pickupActionBtn.textContent='예약하기';
+    if(!document.querySelector('#reserveDate').value) document.querySelector('#reserveDate').value=new Date().toISOString().slice(0,10);
+    if(!document.querySelector('#reserveTime').value) document.querySelector('#reserveTime').value='10:00';
+    if (pickupHint) pickupHint.textContent = '예약 호출 시에도 주소는 [주소검색]으로 선택할 수 있습니다.';
+  }
+  if(btnNow) btnNow.addEventListener('click', setNowMode);
+  if(btnReserve) btnReserve.addEventListener('click', setReserveMode);
+
+  if(addrInput){ addrInput.addEventListener('click', function(){ openPostcode('pickup'); }); }
+  if(addrBtn) addrBtn.addEventListener('click', function(){ openPostcode('pickup'); });
+
+  if(pickupActionBtn){
+    pickupActionBtn.addEventListener('click', function(){
+      var pick = (addrInput && addrInput.value ? addrInput.value : '').trim();
+      var count = selCount();
+      if(pickupActionBtn.textContent === '예약하기'){
+        var d=document.querySelector('#reserveDate').value, tm=document.querySelector('#reserveTime').value; if(!d||!tm){ alert('예약 날짜와 시간을 선택해주세요.'); return; }
+        if(!pick){ alert('픽업 주소를 입력하거나 [주소검색]으로 선택해주세요.'); return; }
+        if(count===0){ alert('반려견을 선택해주세요.'); return; }
+        alert('예약 호출 접수\n날짜: '+d+' '+tm+'\n주소: '+pick+'\n반려견: '+count+'마리');
+        return;
+      }
+      if(!pick){ alert('픽업 주소를 입력하거나 [주소검색]으로 선택해주세요.'); return; }
+      if(count===0){ alert('반려견을 선택해주세요.'); return; }
+      alert('호출 접수되었습니다. 워커가 사진을 올리면 아래 진행상황에서 확인할 수 있어요.');
+      startWalkFeed();
+    });
+  }
+
+  var postcodeModal=document.querySelector('#postcodeModal'), postcodeLayer=document.querySelector('#postcodeLayer');
+  var addrTarget='pickup', postcodeInstance=null;
+  function openPostcode(target){
+    addrTarget=target; if(!postcodeModal) return; postcodeModal.classList.add('open'); if(postcodeLayer) postcodeLayer.innerHTML='';
+    postcodeInstance = new daum.Postcode({
+      oncomplete: function(data){
+        var addr=(data.roadAddress||data.jibunAddress||'').trim(); var zone=(data.zonecode||'').trim();
+        if(addrTarget==='pickup'){
+          if(addrInput){ addrInput.value=addr; addrInput.dispatchEvent(new Event('input')); addrInput.blur(); }
+          if (pickupHint) pickupHint.textContent = '선택한 주소로 설정되었습니다. 필요 시 다시 [주소검색]으로 변경하세요.';
+        }
+        else{
+          document.querySelector('#pf_addr1').value=addr; document.querySelector('#pf_zip').value=zone;
+          var cur=JSON.parse(localStorage.getItem('dr_profile')||'{}'); cur.addr1=addr; cur.zip=zone; localStorage.setItem('dr_profile', JSON.stringify(cur));
+          var addr2=document.querySelector('#pf_addr2'); if(addr2) addr2.focus();
+        }
+        setTimeout(function(){ postcodeModal.classList.remove('open'); if(postcodeLayer) postcodeLayer.innerHTML=''; postcodeInstance=null; },0);
+      },
+      onclose: function(){ if(postcodeLayer) postcodeLayer.innerHTML=''; postcodeInstance=null; }
+    });
+    if(postcodeLayer) postcodeInstance.embed(postcodeLayer, { autoClose:true });
+  }
+
+  // 모달 닫기 핸들러들 — 안전하게 Array.from 사용
+  Array.from(document.querySelectorAll('[data-close="#postcodeModal"]')).forEach(function(b){ b.addEventListener('click', function(){ document.querySelector('#postcodeModal').classList.remove('open'); }); });
+  Array.from(document.querySelectorAll('[data-close="#dogModal"]')).forEach(function(b){ b.addEventListener('click', function(){ document.querySelector('#dogModal').classList.remove('open'); }); });
+  Array.from(document.querySelectorAll('[data-close="#pwModal"]')).forEach(function(b){ b.addEventListener('click', function(){ document.querySelector('#pwModal').classList.remove('open'); }); });
+
+  var openDogSelect=document.querySelector('#openDogSelect'), dogModal=document.querySelector('#dogModal'), dogSelectList=document.querySelector('#dogSelectList'), dogListWrap=document.querySelector('#dogList');
+  function renderDogSelect(){
+    if(!dogSelectList) return;
+    dogSelectList.innerHTML='';
+    var list = pets.length? pets : [{id:'sample1', name:'똘이', age:3, weight:5, breed:'말티즈', notes:'알러지 있음', neutered:'yes'}];
+    if(pets.length && selCount()===0 && selectedDogIds.add) selectedDogIds.add(pets[0].id);
+
+    list.forEach(function(d){
+      var li=document.createElement('li'); li.className='item';
+      var label=document.createElement('label'); label.style.cursor='pointer'; label.style.display='grid'; label.style.gridTemplateColumns='20px 1fr'; label.style.gap='10px'; label.style.alignItems='center';
+      var cb=document.createElement('input'); cb.type='checkbox'; cb.setAttribute('data-id', d.id); if(selectedDogIds.has(d.id)) cb.checked=true;
+      cb.addEventListener('change', function(e){ var id = e.target.getAttribute('data-id'); if(e.target.checked){ selectedDogIds.add ? selectedDogIds.add(id) : (selectedDogIds._m[id]=1); } else { selectedDogIds.delete ? selectedDogIds.delete(id) : delete selectedDogIds._m[id]; } });
+      var info=document.createElement('div');
+      var t=document.createElement('div'); var st=document.createElement('strong'); st.textContent=d.name||''; t.appendChild(st); t.appendChild(document.createTextNode(' · '+(d.breed||'')));
+      var meta=document.createElement('div'); meta.className='meta'; meta.style.display='flex'; meta.style.gap='8px'; meta.style.fontSize='12px'; meta.style.color='#666';
+      var s1=document.createElement('span'); s1.textContent=(d.age!=null?d.age:'')+'세';
+      var s2=document.createElement('span'); s2.textContent=(d.weight!=null?d.weight:'')+'kg';
+      var s3=document.createElement('span'); s3.textContent=d.notes||'';
+      meta.appendChild(s1); meta.appendChild(s2); meta.appendChild(s3);
+      info.appendChild(t); info.appendChild(meta);
+      label.appendChild(cb); label.appendChild(info);
+      li.appendChild(label); dogSelectList.appendChild(li);
+    });
+  }
+  function renderSelectedDogs(){
+    if(!dogListWrap) return;
+    dogListWrap.innerHTML='';
+    if(selCount()===0 && pets.length && selectedDogIds.add){ selectedDogIds.add(pets[0].id); }
+    if(selCount()===0){
+      var p=document.createElement('p'); p.style.color='#666'; p.style.fontSize='13px'; p.textContent='선택된 반려견이 없습니다. [반려견 선택] 버튼을 눌러 선택하세요.'; dogListWrap.appendChild(p); return;
+    }
+    var map={}; (pets||[]).forEach(function(d){ map[d.id]=d; });
+    var ids = selectedDogIds.size!==undefined ? Array.from(selectedDogIds) : Object.keys(selectedDogIds._m);
+    ids.forEach(function(id){
+      var d=map[id]; if(!d) return;
+      var card=document.createElement('div'); card.className='dog-card';
+      function row(k,v){ var s=document.createElement('span'); var b=document.createElement('b'); b.textContent=k; s.appendChild(b); s.appendChild(document.createTextNode(' '+(v||''))); card.appendChild(s); }
+      row('이름:', d.name||''); row('나이:', (d.age!=null?d.age:'')); row('무게:', (d.weight!=null?d.weight:'')+'kg'); row('견종:', d.breed||''); row('특이사항:', d.notes||'');
+      dogListWrap.appendChild(card);
+    });
+  }
+  if(document.querySelector('#dogSelectConfirm')) document.querySelector('#dogSelectConfirm').addEventListener('click', function(){ document.querySelector('#dogModal').classList.remove('open'); renderSelectedDogs(); });
+  if(openDogSelect) openDogSelect.addEventListener('click', function(){ renderDogSelect(); document.querySelector('#dogModal').classList.add('open'); });
+
+  function getWalkPhotos(){
+    try { return JSON.parse(localStorage.getItem('dr_walk_photos') || '[]'); }
+    catch(e){ return []; }
+  }
+  function renderWalkFeed(){
+    var grid = document.querySelector('#walkGrid');
+    var empty = document.querySelector('#walkEmpty');
+    if(!grid) return;
+    var arr = getWalkPhotos();
+    grid.innerHTML = '';
+    if(!arr.length){
+      if(empty) empty.style.display='block';
+      return;
+    }
+    if(empty) empty.style.display='none';
+    arr.forEach(function(p){
+      var item = document.createElement('div'); item.className='walk-item';
+      var img = document.createElement('img'); img.alt='진행 사진';
+      img.src = p.src || p.url || '';
+      item.appendChild(img);
+      grid.appendChild(item);
+    });
+  }
+  function startWalkFeed(){
+    renderWalkFeed();
+    if(walkTimer) clearInterval(walkTimer);
+    walkTimer = setInterval(function(){
+      var page = document.querySelector('#page-pickup');
+      if(page && page.style.display !== 'none'){ renderWalkFeed(); }
+    }, WALK_POLL_MS);
+  }
+
+  var pf = {
+    avatarInput: document.querySelector('#pf_avatar'),
+    avatarRemove: document.querySelector('#pf_avatar_remove'),
+    avatarPrev: document.querySelector('#pf_avatar_preview'),
+    photoToggle: document.querySelector('#pfPhotoEditToggle'),
+    photoTools: document.querySelector('#pfPhotoTools'),
+    nick:  document.querySelector('#pf_nick'), name:  document.querySelector('#pf_name'), phone: document.querySelector('#pf_phone'), email: document.querySelector('#pf_email'),
+    zip:   document.querySelector('#pf_zip'),  addr1: document.querySelector('#pf_addr1'), addr2: document.querySelector('#pf_addr2'),
+    findAddrBtn: document.querySelector('#pf_findAddr'),
+    accEditBtn: document.querySelector('#accEditBtn'), accSaveBtn: document.querySelector('#accSaveBtn'), accCancelBtn: document.querySelector('#accCancelBtn'),
+    pwChangeBtn: document.querySelector('#pwChangeBtn'),
+    view: document.querySelector('#pf_view'), edit: document.querySelector('#pf_edit')
+  };
+
+  function renderProfileView(){
+    var d = JSON.parse(localStorage.getItem('dr_profile') || '{}');
+    var rows = [
+      ['닉네임', d.nick || '예) 똘이네'],
+      ['이름', d.name || ''],
+      ['휴대폰', d.phone ? phoneHyphen(d.phone) : ''],
+      ['이메일', d.email || ''],
+      ['주소', (d.addr1||'') + (d.addr2? ' ' + d.addr2 : '')],
+      ['우편번호', d.zip || '']
+    ];
+    pf.view.innerHTML = '';
+    rows.forEach(function(r){
+      var line=document.createElement('div'); line.className='pf-row';
+      var k=document.createElement('span'); k.className='pf-key'; k.textContent=r[0]+' :';
+      var v=document.createElement('span'); v.className='pf-val'; v.textContent=r[1];
+      line.appendChild(k); line.appendChild(v); pf.view.appendChild(line);
+    });
+  }
+  function loadProfile(){
+    var d = JSON.parse(localStorage.getItem('dr_profile') || '{}');
+    pf.nick.value  = d.nick  || '';
+    pf.name.value  = d.name  || '';
+    pf.phone.value = d.phone ? phoneHyphen(d.phone) : '';
+    pf.email.value = d.email || '';
+    pf.zip.value   = d.zip   || '';
+    pf.addr1.value = d.addr1 || '';
+    pf.addr2.value = d.addr2 || '';
+    pf.avatarPrev.src = d.avatar || DEFAULT_AVATAR;
+    document.querySelector('#headerAvatar').src  = d.avatar || DEFAULT_AVATAR;
+    buildWelcome();
+  }
+  function saveProfile(){
+    var cur = JSON.parse(localStorage.getItem('dr_profile') || '{}');
+    var d = {
+      nick:(pf.nick.value||'').trim(),
+      name:(pf.name.value||'').trim(),
+      phone:(pf.phone.value||'').trim(),
+      email:cur.email || (pf.email.value||'').trim(),
+      zip:(pf.zip.value||'').trim(),
+      addr1:(pf.addr1.value||'').trim(),
+      addr2:(pf.addr2.value||'').trim(),
+      avatar:cur.avatar || ''
+    };
+    var existing = JSON.parse(localStorage.getItem('dr_profile') || '{}');
+    if (existing.avatar) d.avatar = existing.avatar;
+    localStorage.setItem('dr_profile', JSON.stringify(d));
+    buildWelcome(); renderProfileView();
+  }
+  var saveProfileDebounced = debounce(saveProfile, 250);
+  [pf.nick, pf.name, pf.phone, pf.zip, pf.addr1, pf.addr2].forEach(function(el){
+    if (!el) return;
+    el.addEventListener('input', function(){
+      if (el===pf.phone) el.value = phoneHyphen(el.value);
+      saveProfileDebounced();
+    });
+  });
+
+  if(pf.photoToggle){
+    pf.photoToggle.addEventListener('click', function(){
+      var showing = pf.photoTools.classList.contains('show');
+      if (showing){ pf.photoTools.classList.remove('show'); pf.photoToggle.textContent='편집'; }
+      else{ pf.photoTools.classList.add('show'); pf.photoToggle.textContent='닫기'; }
+    });
+  }
+  if(pf.avatarInput){
+    pf.avatarInput.addEventListener('change', function(e){
+      var file = (e && e.target && e.target.files && e.target.files[0]) || null;
+      if(!file) return;
+      var reader = new FileReader();
+      reader.onload = function(){
+        pf.avatarPrev.src = reader.result;
+        document.querySelector('#headerAvatar').src  = reader.result;
+        var prof = JSON.parse(localStorage.getItem('dr_profile')||'{}'); prof.avatar = reader.result;
+        localStorage.setItem('dr_profile', JSON.stringify(prof));
+        buildWelcome();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  if(pf.avatarRemove){
+    pf.avatarRemove.addEventListener('click', function(){
+      pf.avatarPrev.src = DEFAULT_AVATAR;
+      document.querySelector('#headerAvatar').src  = DEFAULT_AVATAR;
+      var prof = JSON.parse(localStorage.getItem('dr_profile') || '{}'); delete prof.avatar;
+      localStorage.setItem('dr_profile', JSON.stringify(prof)); buildWelcome();
+    });
+  }
+
+  function enterEdit(){
+    pf.view.classList.add('hidden'); pf.edit.classList.remove('hidden');
+    pf.accEditBtn.classList.add('hidden'); pf.accSaveBtn.classList.remove('hidden'); pf.accCancelBtn.classList.remove('hidden');
+    pf.pwChangeBtn.classList.add('hidden');
+    (pf.nick || pf.name).focus();
+  }
+  function exitEdit(reset){
+    if(reset) loadProfile();
+    pf.view.classList.remove('hidden'); pf.edit.classList.add('hidden');
+    pf.accEditBtn.classList.remove('hidden'); pf.accSaveBtn.classList.add('hidden'); pf.accCancelBtn.classList.add('hidden');
+    pf.pwChangeBtn.classList.remove('hidden');
+  }
+  if(pf.accEditBtn) pf.accEditBtn.addEventListener('click', enterEdit);
+  if(pf.accCancelBtn) pf.accCancelBtn.addEventListener('click', function(){ exitEdit(true); });
+  if(pf.accSaveBtn) pf.accSaveBtn.addEventListener('click', function(){ saveProfile(); exitEdit(false); });
+
+  if(pf.findAddrBtn) pf.findAddrBtn.addEventListener('click', function(){ openPostcode('profile'); });
+  if(pf.addr1) pf.addr1.addEventListener('click', function(){ openPostcode('profile'); });
+
+  var pwModal = document.querySelector('#pwModal');
+  function openPwModal(){
+    var hasPw = !!(auth && auth.passwordHash);
+    document.querySelector('#pwCurrentWrap').style.display = hasPw ? 'block' : 'none';
+    document.querySelector('#pwCurrent').value = ''; document.querySelector('#pwNew').value = ''; document.querySelector('#pwNew2').value = '';
+    pwModal.classList.add('open');
+  }
+  function closePwModal(){ pwModal.classList.remove('open'); }
+  Array.from(document.querySelectorAll('[data-close="#pwModal"]')).forEach(function(b){ b.addEventListener('click', closePwModal); });
+  if(document.querySelector('#pwChangeBtn')) document.querySelector('#pwChangeBtn').addEventListener('click', openPwModal);
+  if(document.querySelector('#pwChangeConfirm')) document.querySelector('#pwChangeConfirm').addEventListener('click', function(){
+    var hasPw = !!(auth && auth.passwordHash);
+    var cur = document.querySelector('#pwCurrent').value||'', n1 = document.querySelector('#pwNew').value||'', n2 = document.querySelector('#pwNew2').value||'';
+    if (hasPw && poorHash(cur) !== auth.passwordHash){ alert('현재 비밀번호가 올바르지 않습니다.'); return; }
+    if (n1.length < 8 || !/[0-9]/.test(n1) || !/[A-Za-z]/.test(n1)){ alert('새 비밀번호는 8자 이상, 숫자/문자를 포함해야 합니다.'); return; }
+    if (n1 !== n2){ alert('새 비밀번호 확인이 일치하지 않습니다.'); return; }
+    auth.passwordHash = poorHash(n1);
+    localStorage.setItem('dr_auth', JSON.stringify(auth));
+    alert('비밀번호가 변경되었습니다.');
+    closePwModal();
+  });
+
+  var petUI = {
+    card: document.querySelector('#cardPets'),
+    editBtn: document.querySelector('#petEditBtn'), saveBtn: document.querySelector('#petSaveBtn'), cancelBtn: document.querySelector('#petCancelBtn'),
+    view: document.querySelector('#petView'), edit: document.querySelector('#petEdit'),
+    chips: document.querySelector('#petChips'),
+    select: document.querySelector('#petSelect'),
+    newBtn: document.querySelector('#btnNewPet'), delBtn: document.querySelector('#btnDeletePet'),
+    name: document.querySelector('#petName'), breed: document.querySelector('#petBreed'), age: document.querySelector('#petAge'), weight: document.querySelector('#petWeight'), neutered: document.querySelector('#petNeutered'), notes: document.querySelector('#petNotes')
+  };
+  var activePetId = null;
+  function savePets(){ localStorage.setItem('dr_pets', JSON.stringify(pets)); buildWelcome(); }
+  function renderPetChips(){
+    if(!petUI.chips) return;
+    petUI.chips.innerHTML='';
+    if(!pets.length){ petUI.chips.innerHTML='<span class="chip-dog">등록된 반려견 없음</span>'; return; }
+    pets.forEach(function(p){ var el=document.createElement('span'); el.className='chip-dog'; el.textContent=(p.name||'이름없음')+' · '+(p.breed||''); petUI.chips.appendChild(el); });
+  }
+  function renderPetSelect(){
+    petUI.select.innerHTML='';
+    if(!pets.length){ var o=document.createElement('option'); o.value=''; o.textContent='(신규 추가)'; petUI.select.appendChild(o); activePetId=null; fillPetForm(null); return; }
+    pets.forEach(function(p){ var o=document.createElement('option'); o.value=p.id; o.textContent=(p.name||'이름없음')+' · '+(p.breed||''); petUI.select.appendChild(o); });
+    var keep = activePetId && pets.find(function(p){return p.id===activePetId;}) ? activePetId : null;
+    petUI.select.value = keep || pets[0].id; activePetId = petUI.select.value; fillPetForm(pets.find(function(x){return x.id===activePetId;}));
+  }
+  function clearPetForm(){ petUI.name.value=''; petUI.breed.value=''; petUI.age.value=''; petUI.weight.value=''; petUI.neutered.value=''; petUI.notes.value=''; }
+  function fillPetForm(p){ if(!p){ clearPetForm(); return; } petUI.name.value=p.name||''; petUI.breed.value=p.breed||''; petUI.age.value=(p.age!=null?p.age:''); petUI.weight.value=(p.weight!=null?p.weight:''); petUI.neutered.value=p.neutered||''; petUI.notes.value=p.notes||''; }
+  if(petUI.select) petUI.select.addEventListener('change', function(){ activePetId = petUI.select.value || null; fillPetForm(pets.find(function(p){return p.id===activePetId;})); });
+  if(petUI.newBtn) petUI.newBtn.addEventListener('click', function(){ activePetId=null; petUI.select.value=''; clearPetForm(); });
+  if(petUI.delBtn) petUI.delBtn.addEventListener('click', function(){
+    if(!activePetId){ alert('삭제할 반려견을 선택하세요.'); return; }
+    if(!confirm('선택한 반려견을 삭제할까요?')) return; 
+    pets = pets.filter(function(p){ return p.id !== activePetId; });
+    if(selectedDogIds.delete) selectedDogIds.delete(activePetId); else delete selectedDogIds._m[activePetId];
+    activePetId=null; savePets(); renderPetSelect(); renderPetChips(); renderDogSelect(); renderSelectedDogs();
+  });
+  if(petUI.saveBtn) petUI.saveBtn.addEventListener('click', function(){
+    var payload={ name:(petUI.name.value||'').trim(), breed:(petUI.breed.value||'').trim(), age:Number(petUI.age.value||0), weight:Number(petUI.weight.value||0), neutered:(petUI.neutered.value||''), notes:(petUI.notes.value||'').trim() };
+    if(!payload.name){ alert('반려견 이름을 입력해주세요.'); return; }
+    if(!activePetId){
+      var id='p_'+Math.random().toString(36).slice(2,9);
+      pets.push({ id:id, createdAt:Date.now(), updatedAt:Date.now() });
+      var i=pets.length-1; pets[i]=Object.assign({}, pets[i], payload); activePetId=id;
+    }else{
+      var idx=pets.findIndex(function(p){return p.id===activePetId;});
+      if(idx>-1) pets[idx]=Object.assign({}, pets[idx], payload, {updatedAt:Date.now()});
+    }
+    savePets(); renderPetSelect(); renderPetChips(); alert('반려견 정보 저장 완료');
+  });
+  if(petUI.editBtn) petUI.editBtn.addEventListener('click', function(){
+    petUI.view.classList.add('hidden'); petUI.edit.classList.remove('hidden');
+    petUI.editBtn.classList.add('hidden'); petUI.saveBtn.classList.remove('hidden'); petUI.cancelBtn.classList.remove('hidden');
+    renderPetSelect();
+  });
+  if(petUI.cancelBtn) petUI.cancelBtn.addEventListener('click', function(){
+    petUI.view.classList.remove('hidden'); petUI.edit.classList.add('hidden');
+    petUI.editBtn.classList.remove('hidden'); petUI.saveBtn.classList.add('hidden'); petUI.cancelBtn.classList.remove('hidden');
+    renderPetChips();
+  });
+
+  /* ===== 즐겨찾기 주소 관리 ===== */
+  function getFavAddrs(){ try{ return JSON.parse(localStorage.getItem('dr_fav_addrs')||'[]'); }catch(_){ return []; } }
+  function setFavAddrs(arr){ localStorage.setItem('dr_fav_addrs', JSON.stringify(arr||[])); }
+  function renderFavChips(){
+    var wrap = document.querySelector('#favAddrChips'); if(!wrap) return;
+    var arr = getFavAddrs();
+    wrap.innerHTML = '';
+    arr.forEach(function(a, idx){
+      var chip = document.createElement('div'); chip.className='fav-chip'; chip.title=a;
+      var txt = document.createElement('span'); txt.textContent = a.length>30 ? (a.slice(0,30)+'…') : a;
+      var rm  = document.createElement('span'); rm.className='remove'; rm.textContent='×';
+      rm.addEventListener('click', function(e){
+        e.stopPropagation();
+        var next = getFavAddrs().filter(function(_,i){ return i!==idx; });
+        setFavAddrs(next); renderFavChips();
+      });
+      chip.addEventListener('click', function(){
+        if(addrInput){ addrInput.value = a; addrInput.dispatchEvent(new Event('input')); }
+      });
+      chip.appendChild(txt); chip.appendChild(rm); wrap.appendChild(chip);
+    });
+  }
+  document.querySelector('#addFavAddr')?.addEventListener('click', function(){
+    var v = (addrInput && addrInput.value || '').trim();
+    if(!v){ alert('먼저 픽업 주소를 입력/선택해주세요.'); return; }
+    var arr = getFavAddrs();
+    if(arr.indexOf(v)===-1){ arr.unshift(v); setFavAddrs(arr.slice(0,12)); }
+    renderFavChips();
+  });
+  document.querySelector('#useHomeAddr')?.addEventListener('click', function(){
+    var home = getHomeAddr();
+    if(!home){ alert('프로필에 집 주소가 없습니다. [내정보]에서 먼저 저장해주세요.'); return; }
+    if(addrInput){ addrInput.value = home; addrInput.dispatchEvent(new Event('input')); }
+  });
+
+  /* ★★★ Firestore 동기화 후 UI 갱신용 이벤트 훅 ★★★ */
+  document.addEventListener('dr:profileSync', function(){
+    // localStorage → 화면 즉시 반영
+    loadProfile();
+    renderProfileView();
+    // 반려견 목록/선택 갱신
+    pets = JSON.parse(localStorage.getItem('dr_pets') || '[]');
+    renderPetChips();
+    selectedDogIds = (typeof Set!=='undefined') ? new Set() : { _m:{}, add:function(x){this._m[x]=1;}, delete:function(x){delete this._m[x];}, has:function(x){return !!this._m[x];} };
+    if(pets.length && selectedDogIds.add){ selectedDogIds.add(pets[0].id); }
+    renderSelectedDogs();
+    // 픽업 주소 자동 채움 갱신
+    setNowMode();
+    // 즐겨찾기 갱신
+    renderFavChips();
+  });
+
+  function init(){
+    if(balanceText){ balanceText.textContent = fmt(balance); }
+    setDefaultRange(); renderHistory();
+    var prof0 = JSON.parse(localStorage.getItem('dr_profile')||'{}');
+    if (!prof0.avatar){ prof0.avatar=''; localStorage.setItem('dr_profile', JSON.stringify(prof0)); }
+    loadProfile(); renderProfileView(); buildWelcome(); updateHeaderBalance();
+    renderPetChips();
+    if(pets.length && selCount()===0 && selectedDogIds.add){ selectedDogIds.add(pets[0].id); }
+    renderSelectedDogs();
+    // 즐겨찾기 렌더
+    renderFavChips();
+    showPage('pickup');  // 첫 화면: 진행/픽업
+    // 안전장치: 수정 버튼 → 편집 폼 (보장)
+    document.querySelector('#accEditBtn')?.addEventListener('click', enterEdit);
+  }
+  init();
+})();
+/* ==== 끝 IIFE ==== */
+</script>
+
+<!-- Firebase (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<!-- ✅ 역할 확인을 위해 Firestore 필요 -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+
+<script>
+  /* ==== Firebase 초기화 ==== */
+  const firebaseConfig = {
+    apiKey: "AIzaSyDaBujyT_Uub2hQfZl_MksashSOCXtpvu0",
+    authDomain: "daengroad-98550.firebaseapp.com",
+    projectId: "daengroad-98550",
+    storageBucket: "daengroad-98550.appspot.com",
+    messagingSenderId: "604728367805",
+    appId: "1:604728367805:web:9c6bed8f4d71a027baf5d4"
+  };
+  if (firebase.apps.length === 0) firebase.initializeApp(firebaseConfig);
+
+  const _auth = firebase.auth();
+  const _db   = firebase.firestore();
+
+  /* ==== Firestore → 로컬 상태 동기화 함수 ==== */
+  function hydrateLocalFromUserDoc(user, data){
+    data = data || {};
+    try{
+      // 프로필 병합
+      const cur = JSON.parse(localStorage.getItem('dr_profile') || '{}');
+      const merged = {
+        nick: cur.nick || '',
+        name: data.name ?? cur.name ?? (user.displayName || ''),
+        email: data.email ?? cur.email ?? (user.email || ''),
+        phone: data.phone ?? cur.phone ?? '',
+        zip: cur.zip || '',
+        addr1: data.addr ?? cur.addr1 ?? '',
+        addr2: data.addrDetail ?? cur.addr2 ?? '',
+        avatar: cur.avatar || ''
+      };
+      localStorage.setItem('dr_profile', JSON.stringify(merged));
+
+      // 반려견 변환
+      const dogs = Array.isArray(data.dogs) ? data.dogs : [];
+      const pets = dogs.map((d, i)=>({
+        id: d.id || ('dog_' + i),
+        name: d.name || '',
+        breed: d.breed || '',
+        age: d.age!==undefined && d.age!=='' ? Number(d.age) : '',
+        weight: d.weight!==undefined && d.weight!=='' ? Number(d.weight) : '',
+        neutered: (d.neutered==='Y' || d.neutered===true || d.neutered==='yes') ? 'yes' :
+                  (d.neutered==='N' || d.neutered===false || d.neutered==='no') ? 'no' : '',
+        notes: d.note || d.notes || ''
+      }));
+      localStorage.setItem('dr_pets', JSON.stringify(pets));
+
+      // 화면 갱신 트리거
+      document.dispatchEvent(new CustomEvent('dr:profileSync'));
+      console.log('[SYNC] users doc → localStorage 반영 완료');
+    }catch(e){
+      console.error('[SYNC] 반영 실패', e);
+    }
+  }
+
+  /* ==== 접근 가드 (protector 전용) + 동기화 ==== */
+  (function guard(){
+    const TARGET_ROLE = 'protector';
+    const PAGE_BY_ROLE = { protector:'protector.html', worker:'worker.html', admin:'admin.html' };
+    const here = PAGE_BY_ROLE[TARGET_ROLE] || 'protector.html';
+
+    _auth.onAuthStateChanged(async (user)=>{
+      if (!user) {
+        // 비로그인 → 로그인으로 (뒤로가기 방지: replace)
+        location.replace(`login.html?next=${encodeURIComponent(here)}&noauto=1`);
+        return;
+      }
+      try{
+        const ref = _db.collection('users').doc(user.uid);
+        const snap = await ref.get();
+        const role = snap.exists ? snap.data().role : null;
+        if (role !== TARGET_ROLE) {
+          alert('접근 권한이 없습니다. 해당 역할 페이지로 이동합니다.');
+          const dest = PAGE_BY_ROLE[role] || 'login.html?noauto=1';
+          location.replace(dest);
+          return;
+        }
+        // 역할 OK → 최초 동기화
+        hydrateLocalFromUserDoc(user, snap.data() || {});
+
+        // **가입 직후 문서가 비어있거나 필수 필드 누락시 1회 업서트** (자동 반영 보강)
+        try{
+          const cur = JSON.parse(localStorage.getItem('dr_profile') || '{}');
+          const base = {
+            name: cur.name || (user.displayName || ''),
+            email: cur.email || (user.email || ''),
+            phone: cur.phone || '',
+            addr: cur.addr1 || '',
+            addrDetail: cur.addr2 || '',
+            role: 'protector'
+          };
+          if(!snap.exists || !snap.data() || !snap.data().email){
+            await ref.set(base, { merge:true });
+          }
+        }catch(_e){ console.warn('[GUARD] upsert 실패', _e); }
+
+        // 실시간 반영
+        ref.onSnapshot((doc)=>{
+          if (doc.exists) hydrateLocalFromUserDoc(user, doc.data() || {});
+        });
+        console.log('[GUARD] role OK:', role);
+      }catch(err){
+        console.error('[GUARD] role check error:', err);
+        alert('권한 확인 중 오류가 발생했습니다. 다시 로그인해주세요.');
+        try { await _auth.signOut(); } catch(_) {}
+        location.replace(`login.html?next=${encodeURIComponent(here)}&noauto=1`);
+      }
+    });
+  })();
+
+  /* ==== 로그아웃 (뒤로가기 방지) ==== */
+  document.getElementById('btnLogout')?.addEventListener('click', async ()=>{
+    try { await _auth.signOut(); } catch(e) { console.error(e); }
+    localStorage.removeItem('daengroad_role');
+    // 로그인 페이지로 교체 (history 뒤로가기 시 재접근 가드로 막힘)
+    location.replace('login.html?noauto=1');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+/* === PATCH: 크기/색/가독성 보정 === */
+.link-orange{ color:var(--brand); text-decoration:none; font-weight:800; font-size:13px } /* 충전내역 링크 작게 */
+
+.filter-btn,
+.addr button,
+.select-btn,
+.ghost,
+.primary,
+.btn,
+.bottom-btn,
+#chargeBtn {
+  font-size:14px;                 /* 버튼 글자 작아짐 */
+  padding:10px 12px;              /* 과한 여백 줄임 */
+  border-radius:10px;
+}
+
+.ghost,
+.select-btn,
+.filter-btn {
+  background:#fff;
+  color:var(--brand);
+  border:1.5px solid var(--brand);   /* 주황 라인 통일 */
+  box-shadow:none;
+}
+
+.primary,
+.btn,
+.bottom-btn,
+#chargeBtn {
+  background:var(--brand);
+  color:#fff;
+  border:0;
+  box-shadow:0 4px 12px rgba(255,122,0,.2);
+}
+
+.tabbar .tab{
+  color:#444; font-weight:800; font-size:13px; /* 하단 글씨 선명하게 */
+}
+.tabbar .tab.active{ color:var(--brand) }
+
+/* 보호자 > 내정보: 삭제 버튼 크기 조정 */
+#btnRemove{
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  height: 32px !important;
+  line-height: 1;
+  border-radius: 10px;
+}

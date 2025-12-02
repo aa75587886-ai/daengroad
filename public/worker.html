@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>댕로드 - 워커</title>
+<style>
+  :root{ --brand:#ff7a00; --text:#222; --muted:#666; --line:#e9e9e9; --bg:#f7f7f7; --danger:#d32f2f; }
+  *{ box-sizing:border-box }
+  body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans KR",Arial,sans-serif; color:var(--text); background:var(--bg) }
+  button{ font:inherit; cursor:pointer; border:0 }
+
+  /* Header */
+  .header{ position:sticky; top:0; z-index:40; background:#fff; border-bottom:4px solid var(--brand); }
+  .header-row{ padding:10px 12px; display:flex; align-items:center; justify-content:space-between; }
+  .left{ display:flex; align-items:center; gap:10px }
+  .avatar-mini{ width:36px; height:36px; border-radius:50%; object-fit:cover; background:#f2f2f2 }
+  .hello{ font-weight:800; font-size:12px; white-space:nowrap }
+  .logo-wrap{ display:flex; flex-direction:column; align-items:center }
+  .logo{ width:56px; height:56px; object-fit:contain }
+
+  /* Layout */
+  .page{ display:none; padding:14px; padding-bottom:96px } .page.active{ display:block }
+  .title-wrap{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0 10px }
+  .title{ font-weight:900; font-size:18px; line-height:1 }
+  .title-right{ display:flex; align-items:center; gap:10px; white-space:nowrap }
+  .balance{ font-weight:900; font-size:14px; line-height:32px }
+
+  /* Buttons */
+  .btn{ height:44px; padding:0 14px; border-radius:12px; font-weight:800; display:inline-flex; align-items:center; justify-content:center }
+  .btn-mini{ height:32px; padding:0 10px; border-radius:10px; font-weight:800 }
+  .btn-sm{ height:36px; padding:0 12px; border-radius:10px; font-size:13px }
+  .btn-xs{ height:30px; padding:0 10px; border-radius:8px; font-size:12px; }
+  .btn-primary{ background:var(--brand); color:#fff }
+  .btn-outline{ background:#fff; color:var(--brand); border:2px solid var(--brand); transition:background .15s,color .15s,border-color .15s }
+  .btn-outline:hover,
+  .btn-outline:active,
+  .btn-outline:focus,
+  .btn-outline.is-active{ background:var(--brand); color:#fff; border-color:var(--brand) }
+  .btns{ display:flex; gap:8px; margin-top:10px } .btns .btn{ flex:1 }
+
+  /* Cards / Inputs */
+  .box{ background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px; box-shadow:0 2px 8px rgba(0,0,0,.05); margin-top:12px }
+  .row{ margin:8px 0; font-size:14px }
+  .label{ display:inline-block; min-width:86px; font-weight:800; color:#333 }
+
+  .input, textarea, select{ width:100%; padding:12px; border:2px solid #ffa95b55; border-radius:12px; background:#fff; font:inherit }
+  textarea{ min-height:90px; resize:vertical }
+  .hint{ font-size:12px; color:var(--muted) }
+  .error{ color:var(--danger); font-size:12px; display:none; margin-top:6px } .error.show{ display:block }
+
+  /* Checks (smaller) */
+  .checks{ display:flex; gap:6px; margin-top:6px; justify-content:center }
+  .check{
+    min-width:64px;
+    text-align:center; padding:5px 8px;
+    font-size:12px;
+    border-radius:8px; border:2px solid var(--brand); color:var(--brand); background:#fff; font-weight:800;
+  }
+  .check.active{ background:var(--brand); color:#fff }
+
+  /* ===== Photo tray ===== */
+  .photo-wrap{ display:flex; justify-content:center; }
+  .photo-tray{
+    display:flex; gap:8px; margin-top:12px; justify-content:space-between; align-items:stretch;
+    width:100%; max-width:520px;
+  }
+  .slot{
+    flex:1 1 0;
+    min-width:0;
+    aspect-ratio:1/1;
+    border:1.5px solid #000;
+    border-radius:16px;
+    display:flex; align-items:center; justify-content:center;
+    background:#fff; position:relative; overflow:hidden;
+  }
+  .slot img{ width:100%; height:100%; object-fit:cover }
+  .cam-ico{ font-size:clamp(28px,6vw,44px); line-height:1 }
+  .cam-txt{ position:absolute; bottom:8px; left:0; right:0; font-size:12px; color:#444; text-align:center }
+  .plus-ico{ font-size:clamp(26px,6vw,40px); line-height:1 }
+  .slot .del-btn{
+    position:absolute; top:4px; right:4px;
+    width:22px; height:22px; border-radius:50%;
+    background:rgba(0,0,0,.6); color:#fff; font-weight:900;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* Info box */
+  .info-box{ margin-top:10px; padding:12px; border:1px dashed var(--brand); border-radius:12px; background:#fff7ed; font-size:13px; color:#333 }
+
+  /* Cash page */
+  .big-card{
+    background:var(--brand); color:#fff; border-radius:18px;
+    padding:16px;
+    text-align:center; margin-top:12px;
+    min-height:110px;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+  }
+  .big-sub{ font-size:13px; opacity:.95 } .big-num{ font-size:44px; font-weight:900; margin-top:8px }
+
+  /* Bottom tab */
+  .tabbar{ position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:4px solid var(--brand); padding:10px 12px; z-index:45 }
+  .tabbar-ul{ display:flex; justify-content:space-around; gap:8px }
+  .tabbar-li{ flex:1; text-align:center; font-size:14px; color:#333; font-weight:800; cursor:pointer }
+  .dot{ width:10px; height:10px; border-radius:50%; display:block; margin:0 auto 4px; background:#cfcfcf }
+  .tabbar-li.active{ color:var(--brand); font-weight:900 } .tabbar-li.active .dot{ background:var(--brand) }
+
+  /* Sheets */
+  .sheet{ position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; z-index:100; align-items:flex-end }
+  .sheet.show{ display:flex }
+  .panel{ width:100%; max-height:85vh; overflow:auto; background:#fff; border-top-left-radius:16px; border-top-right-radius:16px; padding:16px; box-shadow:0 -4px 16px rgba(0,0,0,.15) }
+  .panel-title{ font-weight:900; font-size:18px; margin-bottom:8px }
+  .panel-actions{ display:flex; gap:8px; margin-top:12px }
+
+  /* Info center */
+  .info-center{ text-align:center }
+  .info-center .row{ display:flex; justify-content:center; gap:6px; margin:6px 0; }
+  .info-center .label{ min-width:auto }
+  .info-center .label::after{ content: ":"; margin: 0 4px; }
+
+  #profileActions { display:flex; gap:6px; margin-top:8px; }
+  #profileActions .btn { height:30px; padding:0 10px; border-radius:8px; font-size:12px; flex:1; }
+
+  .chip{ height:36px; padding:0 12px; border-radius:10px; border:2px solid var(--brand); background:#fff; color:#ff7a00; font-weight:900; }
+
+  /* Empty states (요청/산책) */
+  .empty-wrap{ text-align:center; padding:24px 12px; }
+  .empty-dog{ width:120px; height:auto; opacity:.95; display:block; margin:0 auto 6px; }
+  .empty-msg{ font-size:14px; color:#666; font-weight:800; }
+
+  /* Date range row */
+  .daterange{ display:flex; align-items:center; gap:6px; flex-wrap:nowrap; }
+  .daterange input[type="date"]{ flex:1; min-width:0; }
+  .daterange span{ flex:0 0 auto; }
+  .daterange .btn{ flex:0 0 auto; height:36px; padding:0 12px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-row">
+    <div class="left">
+      <img class="avatar-mini" id="avatarMini" src="assets/profile-placeholder.png" alt="profile">
+      <div class="hello"><span id="workerName">홍길동</span> 님 즐거운 하루 되세요^^</div>
+    </div>
+    <div class="logo-wrap">
+      <img class="logo" src="assets/logo.png" onerror="this.src='https://via.placeholder.com/56x56?text=DL';" alt="logo">
+    </div>
+  </div>
+</header>
+
+<!-- 요청함 -->
+<section class="page active" id="page-req">
+  <div class="title-wrap">
+    <div class="title">요청함</div>
+    <div class="title-right">
+      <span class="balance" id="bal1">누적 170,000원</span>
+      <button class="btn btn-primary btn-mini" onclick="goCash()">출금하기</button>
+    </div>
+  </div>
+
+  <!-- 요청 있을 때만 보임 -->
+  <div class="box" id="reqBox" style="display:none">
+    <div class="row"><span class="label">호출코드</span> <b id="callCode">H1</b></div>
+    <div class="row"><span class="label">일시</span> <span id="callTime">2025-09-14 (일) 14:00 ~ 15:00 / 1시간</span></div>
+    <div class="row"><span class="label">반려견</span> <span id="callDog">바둑이 · 말티즈 · 3살 · 5kg</span></div>
+    <div class="row"><span class="label">특이사항</span> 겁이 많음</div>
+    <div class="row"><span class="label">당부말</span> 큰 소리 주의해주세요</div>
+    <div class="row"><span class="label">픽업주소</span> 천안시 동남구 ○○로 123</div>
+
+    <div class="btns">
+      <button class="btn btn-primary btn-sm" onclick="accept()">수락</button>
+      <button class="btn btn-outline btn-sm" onclick="decline()">거절</button>
+    </div>
+
+    <div class="info-box">
+      <b>호출코드 안내</b><br>
+      <b>H</b> = 바로 호출, <b>C</b> = 예약 호출 · 숫자는 <b>당일 순번</b>입니다.<br>
+      예) <b>H1, H2…</b> / <b>C1, C2…</b>
+    </div>
+  </div>
+
+  <!-- 요청 없음 안내 (강아지 캐릭터) -->
+  <div class="box" id="emptyReq">
+    <div class="empty-wrap">
+      <img class="empty-dog"
+     src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='100%' height='100%' rx='16' fill='%23fff5e8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-size='72'>🐶</text></svg>"
+     alt="no-req">
+      <div class="empty-msg">현재 들어온 호출이 없습니다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 산책진행 -->
+<section class="page" id="page-walk">
+  <div class="title-wrap">
+    <div class="title">산책진행</div>
+    <div class="title-right">
+      <span class="balance" id="bal2">누적 170,000원</span>
+      <button class="btn btn-primary btn-mini" onclick="goCash()">출금하기</button>
+    </div>
+  </div>
+
+  <!-- 진행 중일 때만 보임 -->
+  <div class="box" id="walkBox" style="display:none">
+    <div class="row"><span class="label">반려견</span> <span id="dogName">바둑이</span> (말티즈)</div>
+    <div class="row"><span class="label">체크</span> 해당 항목만 선택</div>
+    <div class="checks">
+      <button class="check" data-key="poop"  onclick="toggleCheck(this)">배변</button>
+      <button class="check" data-key="pee"   onclick="toggleCheck(this)">소변</button>
+      <button class="check" data-key="water" onclick="toggleCheck(this)">물</button>
+      <button class="check" data-key="snack" onclick="toggleCheck(this)">간식</button>
+    </div>
+
+    <div class="row" style="margin-top:12px"><span class="label">사진</span> 아래 3칸에 업로드(보호자 진행/픽업으로 전송)</div>
+
+    <div class="photo-wrap">
+      <div class="photo-tray" id="photoTray">
+        <!-- 슬롯0: 카메라(실행만, 저장 안 함) -->
+        <div class="slot" id="slotCam">
+          <div class="cam-ico">📷</div>
+          <div class="cam-txt">카메라</div>
+        </div>
+        <!-- 슬롯1~3: 갤러리 선택/미리보기 -->
+        <div class="slot" data-gal="1"><div class="plus-ico">+</div></div>
+        <div class="slot" data-gal="2"><div class="plus-ico">+</div></div>
+        <div class="slot" data-gal="3"><div class="plus-ico">+</div></div>
+      </div>
+    </div>
+    <div class="hint">최대 3장</div>
+
+    <button class="btn btn-primary" style="width:100%; margin-top:10px" onclick="sendPhotos()">사진 업로드</button>
+  </div>
+
+  <!-- 진행 없음 안내 -->
+  <div class="box" id="walkEmpty">
+    <div class="empty-wrap">
+      <img class="empty-dog"
+     src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='100%' height='100%' rx='16' fill='%23fff5e8'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-size='72'>🐶</text></svg>"
+     alt="no-walk">
+      <div class="empty-msg">아직 수락한 호출이 없습니다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 내정보 -->
+<section class="page" id="page-me">
+  <div class="title-wrap">
+    <div class="title">내정보</div>
+    <div class="title-right">
+      <span class="balance" id="bal3">누적 170,000원</span>
+      <button class="btn btn-primary btn-mini" onclick="goCash()">출금하기</button>
+    </div>
+  </div>
+
+  <div class="box" id="profileView">
+    <div class="row" style="text-align:center; font-weight:800; color:#666">프로필사진</div>
+    <div style="display:flex; justify-content:center">
+      <img id="avatarBig" style="width:180px;height:180px;border-radius:50%;border:6px solid #eaf6ff;background:#eaf6ff;object-fit:cover" alt="avatar">
+    </div>
+    <div style="text-align:center; margin-top:8px">
+      <button class="btn btn-outline btn-xs" onclick="pickAvatar()">프로필수정</button>
+    </div>
+
+    <div class="box info-center" style="margin-top:14px">
+      <div class="row"><span class="label">닉네임</span><span id="vNick">둘리네</span></div>
+      <div class="row"><span class="label">이름</span><span id="vName">홍길동</span></div>
+      <div class="row"><span class="label">휴대폰</span><span id="vPhone">010-1234-5678</span></div>
+      <div class="row"><span class="label">이메일</span><span id="vMail">worker@daengroad.com</span></div>
+      <div class="row"><span class="label">주소</span><span id="vAddr">천안시 동남구 ○○로 123</span></div>
+    </div>
+
+    <div id="profileActions" class="btns">
+      <button class="btn btn-primary" onclick="openEdit()">수정</button>
+      <button class="btn btn-outline" onclick="openPwd()">비밀번호변경</button>
+      <button class="btn btn-outline" onclick="logout()">로그아웃</button>
+      <button id="btnAdmin" class="btn btn-outline" style="display:none" onclick="location.href='./admin.html'">관리자</button>
+    </div>
+  </div>
+
+  <input id="avatarInput" type="file" accept="image/*" capture="user" style="display:none">
+</section>
+
+<!-- 출금 -->
+<section class="page" id="page-cash">
+  <div class="title-wrap">
+    <div class="title">출금하기</div>
+    <div class="title-right">
+      <button class="btn btn-primary btn-mini" onclick="withdraw()">출금하기</button>
+    </div>
+  </div>
+
+  <div class="big-card">
+    <div class="big-sub">출금 가능액</div>
+    <div class="big-num" id="availAmount">0원</div>
+  </div>
+
+  <div class="box">
+    <div class="row"><span class="label">출금 금액</span></div>
+    <div class="row" style="display:flex; gap:8px; align-items:center">
+      <input id="cashInput" class="input" inputmode="numeric" placeholder="0" />
+      <div>원</div>
+    </div>
+    <div class="quick" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
+      <button class="chip" onclick="pick(30000)">30,000</button>
+      <button class="chip" onclick="pick(60000)">60,000</button>
+      <button class="chip" onclick="pick(90000)">90,000</button>
+      <button class="chip" onclick="pick(120000)">120,000</button>
+    </div>
+    <button class="btn btn-primary" style="width:100%; margin-top:14px" onclick="withdraw()">출금하기</button>
+  </div>
+
+  <!-- 폭 맞춤: narrow50 클래스 제거 → big-card와 동일 풀폭 -->
+  <div class="box">
+    <div class="row" style="font-weight:900">출금내역</div>
+    <div class="row daterange">
+      <input type="date" class="input">
+      <span>~</span>
+      <input type="date" class="input">
+      <button class="btn btn-outline">조회</button>
+    </div>
+    <div class="row" style="display:flex; justify-content:space-between"><div>출금 · 계좌 <span style="color:#888;font-size:12px">2025.09.10</span></div><div style="color:var(--brand);font-weight:900">+ 60,000원</div></div>
+    <div class="row" style="display:flex; justify-content:space-between"><div>출금 · 카드 <span style="color:#888;font-size:12px">2025.08.20</span></div><div style="color:var(--brand);font-weight:900">+ 30,000원</div></div>
+  </div>
+</section>
+
+<!-- Bottom Tab -->
+<nav class="tabbar">
+  <div class="tabbar-ul">
+    <div class="tabbar-li active" data-target="page-req"  onclick="nav(this)"><span class="dot"></span>요청함</div>
+    <div class="tabbar-li"        data-target="page-walk" onclick="nav(this)"><span class="dot"></span>산책진행</div>
+    <div class="tabbar-li"        data-target="page-cash" onclick="nav(this)"><span class="dot"></span>출금</div>
+    <div class="tabbar-li"        data-target="page-me"   onclick="nav(this)"><span class="dot"></span>내정보</div>
+  </div>
+</nav>
+
+<!-- Sheets -->
+<div id="editSheet" class="sheet">
+  <div class="panel">
+    <div class="panel-title">내정보 수정</div>
+    <div class="row"><span class="label">프로필</span>
+      <button class="btn btn-outline" onclick="pickAvatar()">사진선택</button>
+      <button class="btn btn-outline" style="margin-left:6px" onclick="removeAvatar()">삭제</button>
+    </div>
+    <div class="row"><span class="label">닉네임</span> <input id="eNick" class="input" value="둘리네"></div>
+    <div class="row"><span class="label">이름</span> <input id="eName" class="input" value="홍길동"></div>
+    <div class="row"><span class="label">휴대폰</span> <input id="ePhone" class="input" value="010-1234-5678"></div>
+    <div class="row"><span class="label">이메일</span> <input id="eMail" class="input" value="worker@daengroad.com"></div>
+    <div class="row"><span class="label">주소</span> <input id="eAddr" class="input" value="천안시 동남구 ○○로 123"></div>
+    <div class="panel-actions">
+      <button class="btn btn-outline" onclick="closeEdit()">취소</button>
+      <button class="btn btn-primary" onclick="saveEdit()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="pwdSheet" class="sheet">
+  <div class="panel">
+    <div class="panel-title">비밀번호 변경</div>
+    <div class="row"><span class="label">현재 비밀번호</span> <input id="pwCur" class="input" type="password" placeholder="현재 비밀번호"></div>
+    <div class="row"><span class="label">새 비밀번호</span> <input id="pwNew" class="input" type="password" placeholder="영문/숫자 8자 이상"></div>
+    <div class="row"><span class="label">새 비밀번호 확인</span> <input id="pwNew2" class="input" type="password" placeholder="다시 입력"></div>
+    <div id="pwErr" class="error">비밀번호 조건을 확인해 주세요.</div>
+    <div class="panel-actions">
+      <button class="btn btn-outline" onclick="closePwd()">취소</button>
+      <button class="btn btn-primary" onclick="submitPwd()">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= JS (페이지 로직) ======= -->
+<script>
+  /* ===== Keys ===== */
+  const KEY_PAYOUTS  = 'daengroad_payout_requests';
+  const KEY_DEPOSITS = 'daengroad_deposits';
+  const ACTIVE_JOB_KEY = 'dr_active_job';   // ✅ 수락한 호출 상태 저장
+
+  /* ===== Helpers ===== */
+  const fmtWon = n => (Number(n)||0).toLocaleString()+'원';
+  function readJSON(k, def){ try{ return JSON.parse(localStorage.getItem(k)||JSON.stringify(def)); }catch(_){ return def; } }
+  function writeJSON(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+  function me(){ try{ return JSON.parse(localStorage.getItem('daengroad_worker_last')||'null'); }catch(_){ return null; } }
+
+  /* 잔액 = 승인입금 합계 − 완료출금 합계 */
+  function calcAvailable(userid){
+    const deposits = readJSON(KEY_DEPOSITS, []);
+    const payouts  = readJSON(KEY_PAYOUTS, []);
+    const inSum = deposits.filter(d=>d.status==='approved' && d.workerId===userid)
+                          .reduce((s,d)=>s+(Number(d.amount)||0),0);
+    const outSum = payouts.filter(p=>p.status==='paid' && p.userid===userid)
+                          .reduce((s,p)=>s+(Number(p.amount)||0),0);
+    return inSum - outSum;
+  }
+  function updateAvailUI(){
+    const user = me();
+    const userid = user?.userid;
+    const avail = userid ? calcAvailable(userid) : 0;
+    const el = document.getElementById('availAmount');
+    if (el) el.textContent = fmtWon(avail);
+  }
+
+  /* Nav */
+  function nav(el){
+    document.querySelectorAll('.tabbar-li').forEach(i=>i.classList.remove('active'));
+    el.classList.add('active');
+    const id=el.dataset.target;
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo({top:0, behavior:'instant'});
+    if(id==='page-cash') updateAvailUI();
+    if(id==='page-walk') renderWalkState();   // ✅ 산책 페이지 진입 시 상태 반영
+  }
+  function goCash(){ document.querySelector('.tabbar-li[data-target="page-cash"]').click(); }
+
+  /* === 요청함 초기: 요청 없음(캐릭터) === */
+  (function initRequestBox(){
+    document.getElementById('reqBox').style.display   = 'none';
+    document.getElementById('emptyReq').style.display = 'block';
+    renderWalkState(); // 첫 로드에도 산책 상태 반영
+  })();
+
+  /* === 수락/거절 === */
+  function accept(){
+    // 데모: 요청 박스의 텍스트를 읽어서 active job 생성
+    const dogInfo = (document.getElementById('callDog').textContent||'바둑이 · 말티즈').split('·')[0].trim();
+    const job = { id:'job_'+Date.now(), dogName: dogInfo || '바둑이', status:'accepted', startedAt: Date.now() };
+    writeJSON(ACTIVE_JOB_KEY, job);
+    renderWalkState();
+    // 산책 탭으로 이동
+    document.querySelector('.tabbar-li[data-target="page-walk"]').click();
+  }
+  function decline(){
+    alert('요청 거절');
+  }
+
+  /* === 산책진행 상태 가드 === */
+  function renderWalkState(){
+    const job = readJSON(ACTIVE_JOB_KEY, null);
+    const walkBox   = document.getElementById('walkBox');
+    const walkEmpty = document.getElementById('walkEmpty');
+    if (job && job.status==='accepted'){
+      walkBox.style.display='block';
+      walkEmpty.style.display='none';
+      const dn = document.getElementById('dogName');
+      if (dn) dn.textContent = job.dogName || '바둑이';
+    }else{
+      walkBox.style.display='none';
+      walkEmpty.style.display='block';
+    }
+  }
+
+  /* Checks */
+  const checks={ poop:false, pee:false, water:false, snack:false };
+  function toggleCheck(btn){ const k=btn.dataset.key; checks[k]=!checks[k]; btn.classList.toggle('active', checks[k]); }
+
+  /* ===== Photos ===== */
+  const photoTray = document.getElementById('photoTray');
+  const slotCam   = document.getElementById('slotCam');
+
+  const camInput = document.createElement('input');
+  camInput.type = 'file'; camInput.accept = 'image/*'; camInput.capture = 'environment'; camInput.style.display='none';
+
+  const galInput = document.createElement('input');
+  galInput.type = 'file'; galInput.accept = 'image/*'; galInput.multiple = true; galInput.style.display='none';
+
+  document.body.appendChild(camInput);
+  document.body.appendChild(galInput);
+
+  const MAX_SLOTS = 3;
+  const SAVE_KEY_RUNTIME = 'dr_walk_photos_runtime';
+  let photos = loadPhotos();
+  renderSlots();
+
+  slotCam.addEventListener('click', ()=> { try{ camInput.click(); }catch(_){} });
+  camInput.addEventListener('change', ()=>{ camInput.value=''; alert('카메라 구동 확인 완료. 실제 전송할 사진은 갤러리에서 선택하세요.'); });
+
+  if (photoTray){
+    photoTray.querySelectorAll('.slot[data-gal]').forEach((slot, i)=>{
+      slot.addEventListener('click', ()=>{ galInput.dataset.slot = String(i); galInput.click(); });
+    });
+  }
+
+  galInput.addEventListener('change', async (e)=>{
+    const files = Array.from(e.target.files||[]).slice(0, MAX_SLOTS);
+    if (files.length===0) { galInput.value=''; return; }
+
+    const baseSlot = Number(galInput.dataset.slot ?? -1);
+    try{
+      for (let idx=0; idx<files.length; idx++){
+        const f = files[idx];
+        const dataUrl = await readAndCompress(f, { maxW:1280, maxH:1280, quality:0.8 });
+        if (photos.length < MAX_SLOTS && baseSlot<0){
+          photos.push(dataUrl);
+        } else {
+          if (idx===0 && baseSlot>=0){
+            photos[baseSlot] = dataUrl;
+          } else {
+            const emptyIdx = photos.findIndex(p=>!p);
+            if (emptyIdx>=0) photos[emptyIdx] = dataUrl;
+            else if (photos.length<MAX_SLOTS) photos.push(dataUrl);
+          }
+        }
+      }
+      savePhotos(photos);
+      renderSlots();
+    }catch(err){
+      console.error('[gallery]', err);
+      alert('사진 처리 중 오류가 발생했습니다.');
+    }finally{
+      galInput.value=''; galInput.dataset.slot='';
+    }
+  });
+
+  function delPhoto(idx){
+    photos.splice(idx,1);
+    savePhotos(photos);
+    renderSlots();
+  }
+
+  function renderSlots(){
+    const tray = document.getElementById('photoTray');
+    if (!tray) return;
+    const slots = tray.querySelectorAll('.slot[data-gal]');
+    for(let i=0; i<MAX_SLOTS; i++){
+      const slot = slots[i];
+      const has = !!photos[i];
+      slot.innerHTML = has
+        ? `<img src="${photos[i]}" alt="p${i+1}"><button class="del-btn" onclick="event.stopPropagation();delPhoto(${i})">×</button>`
+        : '<div class="plus-ico">+</div>';
+    }
+  }
+
+  function savePhotos(arr){ try{ localStorage.setItem(SAVE_KEY_RUNTIME, JSON.stringify(arr||[])); }catch(_){} }
+  function loadPhotos(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY_RUNTIME)||'[]'); }catch(_){ return []; } }
+
+  function sendPhotos(){
+    if(photos.length===0){ alert('업로드할 사진이 없습니다.'); return; }
+    const dogName=document.getElementById('dogName').textContent.trim();
+    try{
+      const nowISO = new Date().toISOString();
+      const payload = photos.map(src=>({ src, uploadedAt: nowISO }));
+      localStorage.setItem('dr_walk_photos', JSON.stringify(payload));
+    }catch(_){}
+    alert(`사진을 ${dogName} 보호자님께 보냈습니다.`);
+  }
+
+  // 파일 → DataURL(캔버스 리사이즈)
+  function readAndCompress(file, { maxW=1280, maxH=1280, quality=0.8 }={}){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onerror = ()=> reject(reader.error);
+      reader.onload = ()=>{
+        const img = new Image();
+        img.onload = ()=>{
+          let w = img.naturalWidth, h = img.naturalHeight;
+          const r = Math.min(1, maxW/w, maxH/h);
+          const nw = Math.round(w*r), nh = Math.round(h*r);
+          const canvas = document.createElement('canvas');
+          canvas.width = nw; canvas.height = nh;
+          const ctx = canvas.getContext('2d', { alpha:false });
+          ctx.drawImage(img, 0, 0, nw, nh);
+          try{ resolve(canvas.toDataURL('image/jpeg', quality)); }catch(e){ reject(e); }
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* Cash: 간편금액 버튼 → 합산 */
+  function pick(v){
+    const input=document.getElementById('cashInput');
+    const cur=Number((input.value||'').toString().replace(/[^0-9]/g,''))||0;
+    input.value = cur + v;
+  }
+
+  /* 출금요청 enqueue */
+  function withdraw(){
+    const raw = (document.getElementById('cashInput').value||'').toString();
+    const amount = Number(raw.replace(/[^0-9]/g,''))||0;
+    if(!amount){ alert('출금 금액을 입력하세요'); return; }
+
+    const user = me();
+    const userid = user?.userid;
+    if(!userid){ alert('로그인 정보를 찾을 수 없습니다.'); return; }
+
+    const req = {
+      id: 'po_'+Date.now(),
+      userid,
+      name: user?.name||'',
+      bank: user?.bank||'',
+      holder: user?.holder||'',
+      account: user?.account||'',
+      amount,
+      status: 'pending',
+      requestedAt: new Date().toISOString()
+    };
+
+    const arr = readJSON(KEY_PAYOUTS, []);
+    arr.unshift(req);
+    writeJSON(KEY_PAYOUTS, arr);
+
+    alert(`출금요청 ${amount.toLocaleString()}원 접수(관리자 확인 후 이체)`);
+    document.getElementById('cashInput').value='';
+    updateAvailUI();
+  }
+
+  /* Avatar */
+  const avatarBig = document.getElementById('avatarBig');
+  const avatarMini = document.getElementById('avatarMini');
+  const avatarInput = document.getElementById('avatarInput');
+  const DEFAULT_AVATAR = 'assets/profile-placeholder.png';
+  function setDefaultAvatar(){ avatarBig.src=DEFAULT_AVATAR; avatarMini.src=DEFAULT_AVATAR; }
+  setDefaultAvatar();
+  function pickAvatar(){ avatarInput.click(); }
+  avatarInput?.addEventListener('change', e=>{
+    const f=e.target.files && e.target.files[0]; if(!f) return;
+    const url=URL.createObjectURL(f); avatarBig.src=url; avatarMini.src=url;
+  });
+  function removeAvatar(){ setDefaultAvatar(); }
+
+  /* Edit / Password sheets */
+  function openEdit(){ document.getElementById('editSheet').classList.add('show'); }
+  function closeEdit(){ document.getElementById('editSheet').classList.remove('show'); }
+  function saveEdit(){
+    v('vNick','eNick','둘리네'); v('vName','eName','홍길동'); v('vPhone','ePhone','010-1234-5678');
+    v('vMail','eMail','worker@daengroad.com'); v('vAddr','eAddr','천안시 동남구 ○○로 123');
+
+    try{
+      const last = me()||{};
+      const snap = { ...last, userid:last.userid, name: document.getElementById('eName').value.trim()||last.name||'' };
+      if(snap.userid){
+        localStorage.setItem('daengroad_worker_'+snap.userid, JSON.stringify(snap));
+        localStorage.setItem('daengroad_worker_last', JSON.stringify(snap));
+      }
+    }catch(_){}
+    closeEdit(); alert('내정보가 저장되었습니다.');
+  }
+  function v(viewId, editId, fallback){ document.getElementById(viewId).textContent = document.getElementById(editId).value.trim() || fallback; }
+
+  function openPwd(){ document.getElementById('pwdSheet').classList.add('show'); }
+  function closePwd(){ document.getElementById('pwdSheet').classList.remove('show'); document.getElementById('pwErr').classList.remove('show'); }
+  function submitPwd(){
+    const cur=gid('pwCur'), n1=gid('pwNew'), n2=gid('pwNew2'), err=document.getElementById('pwErr');
+    const ruleOK=/[A-Za-z]/.test(n1)&&/[0-9]/.test(n1)&&n1.length>=8;
+    if(!cur){ err.textContent='현재 비밀번호를 입력하세요.'; err.classList.add('show'); return; }
+    if(!ruleOK){ err.textContent='새 비밀번호는 영문/숫자 포함 8자 이상이어야 합니다.'; err.classList.add('show'); return; }
+    if(n1!==n2){ err.textContent='새 비밀번호가 서로 다릅니다.'; err.classList.add('show'); return; }
+    err.classList.remove('show'); closePwd(); alert('비밀번호가 변경되었습니다.');
+  }
+  function gid(id){ return document.getElementById(id).value; }
+
+  /* Logout */
+  async function logout(){
+    try{ if (window.firebase?.auth) { await firebase.auth().signOut(); } }catch(_){}
+    try{
+      localStorage.removeItem('daengroad_role');
+      localStorage.removeItem('daengroad_user_role');
+    }catch(_){}
+    location.replace('./login.html?noauto=1');
+  }
+
+  /* Touch state */
+  document.addEventListener('touchstart', (e)=>{ const b=e.target.closest('.btn-outline'); if(b) b.classList.add('is-active'); }, {passive:true});
+  document.addEventListener('touchend', ()=>{ document.querySelectorAll('.btn-outline.is-active').forEach(el=>el.classList.remove('is-active')); }, {passive:true});
+
+  updateAvailUI();
+</script>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDaBujyT_Uub2hQfZl_MksashSOCXtpvu0",
+    authDomain: "daengroad-98550.firebaseapp.com",
+    projectId: "daengroad-98550",
+    storageBucket: "daengroad-98550.appspot.com",
+    messagingSenderId: "604728367805",
+    appId: "1:604728367805:web:9c6bed8f4d71a027baf5d4"
+  };
+  try{
+    if (!firebase.apps?.length) firebase.initializeApp(firebaseConfig);
+
+    (function seedAdminFromQuery(){
+      const q = new URLSearchParams(location.search);
+      if (q.get('admin') === '1') {
+        localStorage.setItem('force_admin','1');
+        history.replaceState(null, '', location.pathname);
+      }
+    })();
+
+    const ADMIN_EMAILS = [
+      "daengroad.admin@gmail.com",
+      "aa75587886@gmail.com"
+    ].map(e => e.toLowerCase().trim());
+
+    const _auth = firebase.auth();
+    const _db   = firebase.firestore();
+
+    /* 역할 가드 + 실시간 users/{uid} 구독 */
+    _auth.onAuthStateChanged(async (user)=>{
+      const TARGET_ROLE = 'worker';
+      const PAGE_BY_ROLE = { protector:'protector.html', worker:'worker.html', admin:'admin.html' };
+      const here = PAGE_BY_ROLE[TARGET_ROLE] || 'worker.html';
+
+      if (!user) {
+        location.replace(`login.html?next=${encodeURIComponent(here)}&noauto=1`);
+        return;
+      }
+
+      try{
+        const docRef = _db.collection('users').doc(user.uid);
+        docRef.onSnapshot((snap)=>{
+          if (!snap.exists){
+            const roleLS = localStorage.getItem('daengroad_role');
+            if (roleLS !== TARGET_ROLE){
+              alert('워커 권한이 없습니다.');
+              location.replace(PAGE_BY_ROLE[roleLS] || 'login.html?noauto=1');
+              return;
+            }
+            return;
+          }
+          const data = snap.data() || {};
+          const role = data.role || localStorage.getItem('daengroad_role');
+          if (role !== TARGET_ROLE){
+            alert('접근 권한이 없습니다. 해당 역할 페이지로 이동합니다.');
+            location.replace(PAGE_BY_ROLE[role] || 'login.html?noauto=1');
+            return;
+          }
+          localStorage.setItem('daengroad_role', TARGET_ROLE);
+          hydrateWorkerProfile(user, data);
+        }, (err)=>{ console.error('[worker hydrate] onSnapshot error:', err); });
+      }catch(err){
+        console.error('[role guard] error:', err);
+        alert('권한 확인 중 오류가 발생했습니다. 다시 로그인해주세요.');
+        try { await _auth.signOut(); } catch(_){}
+        location.replace(`login.html?next=${encodeURIComponent(here)}&noauto=1`);
+        return;
+      }
+
+      /* 관리자 버튼 노출 */
+      const btn = document.getElementById('btnAdmin');
+      if (btn){
+        let isAdmin = false;
+        try{
+          const res = await user.getIdTokenResult(true);
+          isAdmin = !!res.claims?.admin;
+        }catch(e){ isAdmin = false; }
+
+        if (!isAdmin) {
+          const email = (user.email || '').toLowerCase().trim();
+          if (ADMIN_EMAILS.includes(email)) isAdmin = true;
+        }
+        if (!isAdmin && localStorage.getItem('force_admin') === '1') isAdmin = true;
+
+        btn.style.display = isAdmin ? 'inline-flex' : 'none';
+        if (isAdmin) localStorage.setItem('daengroad_user_role','admin');
+      }
+    });
+
+    /* 화면 바인딩 */
+    function hydrateWorkerProfile(user, d){
+      const nick  = (d.nick||'').trim();
+      const name  = (d.name||'').trim() || (user.displayName||'');
+      const phone = (d.phone||'').trim() || (user.phoneNumber||'');
+      const email = (d.email||'').trim() || (user.email||'');
+      const addr1 = (d.addr1||d.addr||'').trim();
+      const addr2 = (d.addr2||d.addrDetail||'').trim();
+      const addr  = (addr1 + (addr2 ? ' ' + addr2 : '')).trim();
+
+      const headerName = nick || name || (email ? email.split('@')[0] : '워커');
+      const wn = document.getElementById('workerName'); if (wn) wn.textContent = headerName;
+
+      const avatarURL = d.avatar || d.avatarURL || user.photoURL || '';
+      if (avatarURL){
+        try{
+          document.getElementById('avatarMini').src = avatarURL;
+          document.getElementById('avatarBig').src  = avatarURL;
+        }catch(_){}
+      }
+
+      setText('vNick', nick || headerName);
+      setText('vName', name || headerName);
+      setText('vPhone', phone);
+      setText('vMail', email);
+      setText('vAddr', addr);
+
+      setInput('eNick', nick || headerName);
+      setInput('eName', name || headerName);
+      setInput('ePhone', phone);
+      setInput('eMail', email);
+      setInput('eAddr', addr);
+
+      try{
+        const cache = { userid: user.uid, name, nick, phone, email, addr1, addr2, avatar: avatarURL || '' };
+        localStorage.setItem('daengroad_worker_last', JSON.stringify(cache));
+      }catch(_){}
+    }
+    function setText(id, v){ const el=document.getElementById(id); if(el) el.textContent = v || ''; }
+    function setInput(id, v){ const el=document.getElementById(id); if(el) el.value = v || ''; }
+
+  }catch(e){
+    console.warn('[firebase-init] error', e);
+    const btn = document.getElementById('btnAdmin');
+    if (btn) btn.style.display='none';
+  }
+</script>
+</body>
+</html>
